@@ -16,7 +16,7 @@ assert.match(uvCard,/daylightDuration/,'solar tile contains the duration of dayl
 assert.match(uvCard,/uvDailyMax/,'UV maximum label is shown above the gauge');
 assert.match(uvCard,/singleSourceEstimate/,'UV must indicate that this is not a model consensus');
 assert.doesNotMatch(uvCard,/modelConvergence|summary-agreement/,'UV tile must not invent a multi-model convergence');
-assert.match(app,/renderUvGauge\(uvMaxForDate\(f,today\)\)/,'home card keeps existing full gauge');
+assert.match(app,/renderHomeUvFact\(uvMaxForDate\(f,today\)\)/,'home card places the UV gauge in its standard facts grid');
 assert.match(app,/summary\?'':`<div class="uv-gauge-header"/,'embedded gauge should avoid duplicate heading/value');
 assert.match(css,/\.summary-uv-card \.uv-gauge-embedded \{/,'embedded gauge must have no stand-alone border');
 assert.match(css,/\.summary-dispersion\.metric-uv \{/,'UV colors must inherit risk scale');

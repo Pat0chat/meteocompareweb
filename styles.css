@@ -2686,6 +2686,11 @@ html[data-density="compact"] .detail-workspace { gap:14px; }
 .home-weather-fact.rain { --fact-accent:var(--rain); }
 .home-weather-fact.cloud { --fact-accent:#718096; }
 .home-weather-fact.wind { --fact-accent:var(--wind); }
+/* Place the UV gauge in the same metric grid as rain, wind and temperature.
+   Risk colors are inherited from the UV severity class (including unavailable).
+   Its track spans the tile instead of creating a separate full-width card. */
+.home-weather-fact.uv { --fact-accent:var(--uv-color); }
+.home-weather-fact.uv .home-weather-fact-copy small { color:var(--uv-color); }
 .home-weather-fact-icon { width:28px; height:28px; display:grid; place-items:center; border-radius:9px; color:var(--fact-accent); background:color-mix(in srgb,var(--fact-accent) 9%,var(--surface)); }
 .home-weather-fact-icon .wx-icon { width:1.08rem; height:1.08rem; }
 .home-weather-fact-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }
@@ -6339,6 +6344,15 @@ body.graphic-view-open .user-messages-shell.is-compact .user-message-copy p { di
 .uv-level-very-high { --uv-color:#c63d4c; }
 .uv-level-extreme { --uv-color:#8544af; }
 .uv-level-unavailable { --uv-color:var(--muted); }
+/* The home UV gauge is embedded in a regular home-weather-fact tile. */
+.home-weather-facts > .home-weather-fact.uv > .uv-gauge {
+  grid-column:1 / -1;
+  margin:1px 0 0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.home-weather-fact.uv .uv-gauge-ticks { margin-top:5px; }
 .uv-inline { display:inline-flex; align-items:center; justify-content:center; gap:3px; padding:2px 5px; border:1px solid color-mix(in srgb,var(--uv-color) 28%,var(--border)); border-radius:6px; background:color-mix(in srgb,var(--uv-color) 9%,var(--surface)); color:var(--uv-color); font-size:.70rem; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .uv-inline > span { font-size:.70rem; font-weight:750; letter-spacing:.02em; }
 .uv-inline > strong { font-weight:850; }

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const app=fs.readFileSync(new URL('../../../js/app.js',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../../../styles.css',import.meta.url),'utf8');
+
+const helper=app.slice(app.indexOf('function renderHomeUvFact('),app.indexOf('// UV is a single-source forecast'));
+assert.match(helper,/class="home-weather-fact uv uv-level-\$\{level\}"/,'UV must use the same tile shape and severity color as all facts');
+assert.match(helper,/weatherIcons\.renderMetric\('uv',\{size:'micro'\}\)/,'UV must use the shared metric icon');
+assert.match(helper,/t\('uvDailyMax'\)/,'UV label must use translations');
+assert.match(helper,/uvDisplayValue\(value\)/,'UV value must be unchanged');
+assert.match(helper,/uvRiskText\(value\)/,'UV risk must be kept and localized');
+assert.match(helper,/renderUvGauge\(value,\{summary:true\}\)/,'UV mini gauge must still show the severity track with accessible meter');
+const card=app.slice(app.indexOf('function renderCityCard('),app.indexOf('function comparisonRenderContext('));
+const grid=card.indexOf('<div class="home-weather-facts">');
+const uv=card.indexOf('${renderHomeUvFact(uvMaxForDate(f,today))}');
+const timeline=card.indexOf('${renderHomeWeatherTimeline(points,city.id)}');
+assert.ok(grid>=0 && uv>grid && timeline>uv,'UV must be inside the home facts grid, before the timeline');
+assert.match(card,/<\/div>\$\{renderHomeUvFact\(uvMaxForDate\(f,today\)\)\}<\/div>\$\{renderHomeWeatherTimeline/,'UV must be the sixth grid tile, not a separate full-width row');
+assert.doesNotMatch(card,/renderUvGauge\(uvMaxForDate\(f,today\)\)/,'no duplicate full-width home UV gauge');
+assert.match(css,/\.home-weather-fact\.uv \{ --fact-accent:var\(--uv-color\); \}/,'UV tile should inherit severity palette');
+assert.match(css,/\.home-weather-facts > \.home-weather-fact\.uv > \.uv-gauge \{[^}]*grid-column:1 \/ -1;[^}]*margin:1px 0 0;[^}]*padding:0;[^}]*border:0;[^}]*background:transparent;/s,'embedded UV track must not add its own border or standalone spacing');
+for(const breakpoint of ['760px','420px']) assert.ok(css.includes(`@media (max-width:${breakpoint})`),'home responsive grid breakpoints unchanged');
+for(const level of ['low','moderate','high','very-high','extreme','unavailable']) assert.ok(css.includes(`.uv-level-${level} {`),`risk level ${level} keeps its color`);
+console.log('Home UV tile grid placement and styling: OK');

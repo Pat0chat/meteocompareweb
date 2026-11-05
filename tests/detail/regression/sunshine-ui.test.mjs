@@ -21,5 +21,5 @@ assert.match(app,/hourlyHorizonHours:168,includeModelValues:false/,'no eager mod
 assert.match(app,/populateGraphicTooltipModels\(cached\.point\)/,'load model table only when tooltip opens');
 assert.match(styles,/\.detail-chrono-sunshine/);
 assert.match(styles,/\.timeline-sunshine-metric/);
-assert.match(read('cache-version.js'),/v228-chmi-sunshine-chart/);
+assert.match(read('cache-version.js'),/METEOCOMPARE_CACHE_VERSION = 'v\d+-[\w-]+'/,'PWA cache version must follow the release convention without pinning a previous version');
 console.log('Sunshine visible on home, summary, timeline and chart with translations and lazy chart tooltips: OK');
