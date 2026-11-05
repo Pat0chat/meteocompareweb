@@ -2654,7 +2654,12 @@ html[data-density="compact"] .detail-workspace { gap:14px; }
    Risk colors are inherited from the UV severity class (including unavailable).
    Its track spans the tile instead of creating a separate full-width card. */
 .home-weather-fact.uv { --fact-accent:var(--uv-color); }
-.home-weather-fact.uv .home-weather-fact-copy small { color:var(--uv-color); }
+/* Keep the UV risk level next to the numerical index, including long locales.
+   The level may wrap within its own column without dropping under the value. */
+.home-weather-fact.uv .home-uv-reading { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; column-gap:6px; min-width:0; }
+.home-weather-fact.uv .home-uv-reading small { min-height:0; color:var(--uv-color); font-weight:700; overflow:visible; white-space:normal; overflow-wrap:anywhere; text-overflow:clip; }
+/* The sunshine hint takes at most two readable lines; its full text stays in the tile's title. */
+.home-weather-fact.sunshine .home-weather-fact-copy small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; min-height:calc(2 * 1.15em); white-space:normal; overflow-wrap:anywhere; text-overflow:ellipsis; }
 .home-weather-fact-icon { width:28px; height:28px; display:grid; place-items:center; border-radius:9px; color:var(--fact-accent); background:color-mix(in srgb,var(--fact-accent) 9%,var(--surface)); }
 .home-weather-fact-icon .wx-icon { width:1.08rem; height:1.08rem; }
 .home-weather-fact-copy { min-width:0; display:flex; flex-direction:column; gap:2px; }

@@ -1232,7 +1232,7 @@ function renderUvGauge(value,{summary=false}={}){
 // that tile so it shares the same grid, icon, spacing and responsive breakpoints.
 function renderHomeUvFact(value){
   const {t}=i18n(),level=uvLevel(value);
-  return `<div class="home-weather-fact uv uv-level-${level}"><span class="home-weather-fact-icon">${weatherIcons.renderMetric('uv',{size:'micro'})}</span><div class="home-weather-fact-copy"><span>${esc(t('uvDailyMax'))}</span><strong>${uvDisplayValue(value)}</strong><small>${esc(uvRiskText(value))}</small></div>${renderUvGauge(value,{summary:true})}</div>`;
+  return `<div class="home-weather-fact uv uv-level-${level}"><span class="home-weather-fact-icon">${weatherIcons.renderMetric('uv',{size:'micro'})}</span><div class="home-weather-fact-copy"><span>${esc(t('uvDailyMax'))}</span><div class="home-uv-reading"><strong>${uvDisplayValue(value)}</strong><small>${esc(uvRiskText(value))}</small></div></div>${renderUvGauge(value,{summary:true})}</div>`;
 }
 
 // UV is a single-source forecast, so it belongs in the same visual grid as the
