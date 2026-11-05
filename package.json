@@ -12,6 +12,7 @@
     "test:regression": "node tools/run-tests.mjs --scope regression",
     "test:static": "node tools/run-tests.mjs --scope static",
     "test:smoke": "node tools/run-tests.mjs --scope smoke",
+    "audit:css": "node tools/audit-css.mjs",
     "test:performance": "node tools/run-tests.mjs --feature performance",
     "audit:release": "node tools/release-audit.mjs",
     "cloudflare": "node tools/cloudflare-dev.mjs && npx --yes wrangler@4.131.2 dev --local --port 8787 --persist-to .wrangler/state"

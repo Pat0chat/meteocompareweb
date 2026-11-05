@@ -6,11 +6,17 @@ function niceStep(raw){
   return nice*power;
 }
 
+/** Calculate chart bounds without spreading large forecast arrays into function arguments. */
 export function chartScale(values,{includeZero=false,agreement=false,ticks=5,minSpan=.5,padding=.08}={}){
-  const nums=(values||[]).filter(Number.isFinite);
-  if(!nums.length)return {min:0,max:1,ticks:[0,1]};
+  let rawMin=Infinity,rawMax=-Infinity;
+  for(const value of values||[]){
+    if(!Number.isFinite(value))continue;
+    if(value<rawMin)rawMin=value;
+    if(value>rawMax)rawMax=value;
+  }
+  if(rawMin===Infinity)return {min:0,max:1,ticks:[0,1]};
+  // Agreement is a percentage and retains its familiar reference scale.
   if(agreement)return {min:0,max:100,ticks:[0,25,50,75,100]};
-  let rawMin=Math.min(...nums),rawMax=Math.max(...nums);
   if(includeZero){rawMin=Math.min(0,rawMin);rawMax=Math.max(0,rawMax);}
   if(rawMax-rawMin<minSpan){const mid=(rawMin+rawMax)/2;rawMin=mid-minSpan/2;rawMax=mid+minSpan/2;}
   const padded=(rawMax-rawMin)*padding;rawMin-=padded;rawMax+=padded;
@@ -22,20 +28,28 @@ export function chartScale(values,{includeZero=false,agreement=false,ticks=5,min
   return {min,max,ticks:out};
 }
 
+/** Select a stable number of labels, including both endpoints for any nonempty series. */
 export function chartTickIndices(length,maxTicks=7){
+  if(!Number.isFinite(length)||length<=0)return [];
   if(length<=1)return [0];
-  const step=Math.max(1,Math.ceil((length-1)/(maxTicks-1))),out=[];
-  for(let index=0;index<length;index+=step)out.push(index);
-  if(out[out.length-1]!==length-1)out.push(length-1);
+  const count=Math.ceil(length),limit=Math.max(2,Number.isFinite(maxTicks)?Math.floor(maxTicks):7);
+  const step=Math.max(1,Math.ceil((count-1)/(limit-1))),out=[];
+  for(let index=0;index<count;index+=step)out.push(index);
+  if(out[out.length-1]!==count-1)out.push(count-1);
   return out;
 }
 
-
+/** Invalid and missing points are gaps, not SVG commands containing NaN. */
 export function svgLinePath(points){
+  const commands=[];
   let drawing=false;
-  return (points||[]).map(point=>{
-    if(!point){drawing=false;return '';}
-    const command=drawing?'L':'M';drawing=true;
-    return `${command} ${point[0].toFixed(2)} ${point[1].toFixed(2)}`;
-  }).filter(Boolean).join(' ');
+  for(const point of points||[]){
+    if(!Array.isArray(point)||!Number.isFinite(point[0])||!Number.isFinite(point[1])){
+      drawing=false;
+      continue;
+    }
+    commands.push(`${drawing?'L':'M'} ${point[0].toFixed(2)} ${point[1].toFixed(2)}`);
+    drawing=true;
+  }
+  return commands.join(' ');
 }

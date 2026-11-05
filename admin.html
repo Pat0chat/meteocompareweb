@@ -14,7 +14,7 @@
   <main class="shell">
     <header class="topbar">
       <div class="brand-block">
-        <img class="brand-mark" src="/assets/icon.png" alt="" aria-hidden="true">
+        <img class="brand-mark" src="/assets/icon.png" alt="">
         <div><p class="eyebrow">MeteoCompare</p><h1>Administration</h1><p class="subtitle">Audience first-party & exploitation opérationnelle</p></div>
       </div>
       <div class="header-actions"><span id="deployed-version" class="deployment-version" hidden></span><span class="private-badge">Accès privé</span><button id="logout" class="ghost" type="button" hidden>Déconnexion</button></div>
@@ -26,7 +26,9 @@
       <h2>Accès privé</h2>
       <p>Entrez le mot de passe administrateur pour consulter l’audience et l’état des services.</p>
       <form id="login-form">
-        <label>Mot de passe<input id="password" type="password" autocomplete="current-password" required></label>
+        <label for="password">Mot de passe
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
         <button type="submit">Se connecter</button>
         <p id="login-error" class="error" role="alert"></p>
       </form>

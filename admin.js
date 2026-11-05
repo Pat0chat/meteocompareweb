@@ -1,3 +1,5 @@
+import { escapeHtml } from './js/ui/html.js';
+
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 let days=30,currentAnalytics=null,currentStatus=null,currentMessages=[],comparePeriod=false,environmentDimension='browsers',refreshing=false,autoRefreshTimer=null,autoRefreshInterval=0,autoRefreshDueAt=0;
@@ -10,7 +12,6 @@ function showLogin(){$('#login').hidden=false;$('#dashboard').hidden=true;$('#lo
 function showDashboard(){$('#login').hidden=true;$('#not-configured').hidden=true;$('#dashboard').hidden=false;$('#logout').hidden=false;configureAutoRefresh();}
 function fmt(n){return nf.format(Number(n)||0);}
 function fmt1(n){return decimal.format(Number(n)||0);}
-function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function pct(value){return `${fmt1(value)} %`;}
 function ratio(a,b){return Number(b)>0?Number(a)/Number(b):0;}
 function change(current,previous){current=Number(current)||0;previous=Number(previous)||0;if(previous===0)return current===0?0:null;return (current-previous)/previous*100;}

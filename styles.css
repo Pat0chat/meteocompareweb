@@ -537,8 +537,10 @@ tr.current .heatmap-data-cell[style*="--heat"] { background: color-mix(in srgb, 
 }
 .timeline-card { overflow: hidden; }
 .timeline-scroll { overflow-x: auto; overscroll-behavior-inline: contain; padding-bottom: 3px; }
-.timeline-ruler, .timeline-full { grid-template-columns: repeat(var(--timeline-cols, 8), minmax(148px,1fr)); }
-.timeline-ruler, .timeline-full { min-width: max(100%, calc(var(--timeline-cols, 8) * 148px)); }
+.timeline-ruler, .timeline-full {
+  grid-template-columns: repeat(var(--timeline-cols, 8), minmax(148px,1fr));
+  min-width: max(100%, calc(var(--timeline-cols, 8) * 148px));
+}
 
 /* ========================================================================== */
 /* Technical desktop UI pass                                                  */
@@ -2131,45 +2133,12 @@ html[data-density="compact"] .detail-workspace { gap:14px; }
 
 :where(.nav-btn,.btn,.setting-control h3,.storage-subsection .section-head h3) { font-size: var(--type-ui); }
 
-@media (max-width:760px) {
-  /* Do not shrink explanatory copy below the desktop readability floor on mobile. */
-
-}
-
 /* Visual consistency pass */
-/* TodaySummary: sunrise and sunset are one visual unit and can only wrap together. */
-.summary-context-chips {
-  align-items: center;
-  row-gap: 7px;
-}
-.summary-context-chips > span:not(.summary-solar-pair),
-.summary-solar-chip {
+/* TodaySummary: only the three current context labels remain in this row. */
+.summary-context-chips > .summary-context-item {
   box-sizing: border-box;
   min-height: 26px;
   line-height: 1.2;
-  white-space: nowrap;
-}
-.summary-context-chips > .summary-solar-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.summary-solar-pair > .summary-solar-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--muted);
-  font-size: var(--type-micro);
-  font-weight: 600;
 }
 
 /* Shared component geometry: equal control and badge baselines across views. */
@@ -2217,11 +2186,6 @@ html[data-density="compact"] .detail-workspace { gap:14px; }
   :where(.section-actions,.page-actions,.page-header-actions) { flex: 0 0 auto; }
   .summary-header { align-items: center; }
   .summary-now > div:last-child { min-width: 0; }
-}
-
-@media (max-width: 520px) {
-  .summary-context-chips > .summary-solar-pair { gap: 4px; max-width: 100%; }
-  .summary-solar-pair > .summary-solar-chip { padding-inline: 6px; }
 }
 
 /* Clarity and data-density polish */
@@ -3229,8 +3193,7 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
   font-size:.70rem;
   line-height:1.45;
 }
-.summary-context-chips > span,
-.summary-context-chips .summary-solar-chip {
+.summary-context-chips > span {
   display:inline;
   min-height:0;
   padding:0;
@@ -3240,14 +3203,11 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
   color:inherit;
   font:inherit;
 }
-.summary-context-chips > span + span::before,
-.summary-context-chips .summary-solar-pair::before {
+.summary-context-chips > span + span::before {
   content:"·";
   margin:0 7px;
   color:var(--subtle);
 }
-.summary-context-chips .summary-solar-pair { display:inline; }
-.summary-context-chips .summary-solar-chip + .summary-solar-chip::before { content:"·"; margin:0 7px; color:var(--subtle); }
 
 .summary-dispersion-meta {
   display:flex;
@@ -3700,7 +3660,6 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
 .weather-legend span { display:inline-flex; align-items:center; gap:5px; }
 .weather-legend .wx-icon { flex:0 0 auto; width:1.1rem; height:1.1rem; }
 .weather-cell-meta { display:inline-flex; align-items:center; gap:4px; }
-.summary-solar-chip { display:inline-flex; align-items:center; gap:4px; }
 .evolution-variable-tabs .seg-btn,
 .reliability-toolbar .seg-btn { align-items:center; }
 .evolution-variable-tabs .wx-icon,
@@ -3806,8 +3765,7 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
   font-size:var(--type-micro);
   line-height:1.4;
 }
-.summary-context-chips > .summary-context-item,
-.summary-context-chips .summary-solar-chip {
+.summary-context-chips > .summary-context-item {
   display:inline-flex;
   align-items:center;
   min-width:0;
@@ -3821,9 +3779,7 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
 }
 .summary-context-chips > .summary-context-item { white-space:nowrap; }
 .summary-context-chips > .summary-context-method { white-space:normal; }
-.summary-context-chips > .summary-context-item + .summary-context-item::before,
-.summary-context-chips .summary-solar-pair::before,
-.summary-context-chips .summary-solar-chip + .summary-solar-chip::before {
+.summary-context-chips > .summary-context-item + .summary-context-item::before {
   content:none;
 }
 .summary-context-chips > .summary-context-item:not(:first-child) {
@@ -3839,20 +3795,6 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
   background:color-mix(in srgb,var(--border-strong) 72%,transparent);
   transform:translateY(-50%);
 }
-.summary-context-chips > .summary-solar-pair {
-  grid-column:1 / -1;
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:5px 16px;
-  min-width:0;
-  padding:0;
-  border:0;
-  background:transparent;
-}
-.summary-context-chips .summary-solar-chip { gap:5px; white-space:nowrap; }
-.summary-context-chips .summary-solar-chip .wx-icon { flex:0 0 auto; }
-
 .overview-secondary {
   grid-template-rows:none;
   align-content:start;
@@ -3928,13 +3870,11 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
     grid-column:1 / -1;
   }
   .summary-context-chips > .summary-context-method::after { content:none; }
-  .summary-context-chips > .summary-solar-pair { grid-column:1 / -1; }
 }
 @media (max-width:390px) {
   .summary-context-chips { grid-template-columns:1fr; }
   .summary-context-chips > .summary-context-item,
-  .summary-context-chips > .summary-context-method,
-  .summary-context-chips > .summary-solar-pair { grid-column:1; }
+  .summary-context-chips > .summary-context-method { grid-column:1; }
   .summary-context-chips > .summary-context-item::after { content:none !important; }
 }
 

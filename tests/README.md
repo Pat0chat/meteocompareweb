@@ -56,3 +56,16 @@ Les modules qui définissent les contrats et la résilience du runtime doivent d
 - formatage i18n, routes SEO et rendu des icônes météo.
 
 Les comportements transverses visibles sur plusieurs pages, comme le disclaimer d'interprétation multi-modèles, restent testés en intégration afin de vérifier à la fois le composant partagé, ses points d'injection, son accessibilité et toutes ses traductions.
+
+## Qualité du code et couverture
+
+Lancer `npm run audit:css` pour repérer les classes CSS sans référence dans le runtime HTML/JS. L’outil connaît explicitement les classes créées par interpolation (icônes météo, messages, UV, etc.) afin de ne pas les supprimer à tort.
+
+La mesure de couverture (Node 22+) ne doit pas compter les sources des tests comme du code applicatif :
+
+```bash
+node --test --experimental-test-coverage --test-concurrency=1 \
+  '--test-coverage-include=**/js/**/*.js' tests/*/*/*.test.mjs
+```
+
+Les modules non chargés dans les tests et les interactions réelles dans le navigateur ne sont pas mesurés par cette commande.

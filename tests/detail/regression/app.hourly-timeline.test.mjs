@@ -14,7 +14,7 @@ assert.match(app,/function homeTimelinePoints\(f,forecastOptions,maxPoints=12,no
 assert.match(app,/disagreementAnalysis\(cityId\)[\s\S]*selectRegularTimelinePoints\(cachedTimelinePoints\(f,'HOURLY',new Date\(\),opts\),24,1\)/,'detail disagreement analysis must use the same hourly grid');
 assert.match(fr,/"next24Regular":"Prochaines 24 heures · repères chaque heure"/);
 assert.doesNotMatch(html,/openmeteo-data-spatial\.b-cdn\.net/,'browser CSP no longer needs a direct metadata CDN connection');
-assert.match(styles,/timeline-ruler, \.timeline-full \{ grid-template-columns: repeat\(var\(--timeline-cols, 8\), minmax\(148px,1fr\)\); \}/,'hourly timeline columns must have enough width for condition labels');
+assert.match(styles,/timeline-ruler, \.timeline-full \{[^}]*grid-template-columns:\s*repeat\(var\(--timeline-cols, 8\), minmax\(148px,1fr\)\);/,'hourly timeline columns must have enough width for condition labels');
 assert.match(styles,/timeline-condition > span:last-child \{[^}]*white-space:normal;[^}]*-webkit-line-clamp:2;/,'weather condition labels must use a stable two-line area instead of ellipsis');
 assert.match(styles,/timeline-point-head span \{[^}]*white-space:normal;[^}]*-webkit-line-clamp:2;/,'localized timeline dates must be readable on two lines');
 assert.match(renderPoint,/engineDetail\?\.allSourceInterval\|\|engineDetail\?\.interval/,'timeline rails must distinguish the probable all-source interval');

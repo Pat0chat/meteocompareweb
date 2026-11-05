@@ -7,7 +7,7 @@ const HTML_ESCAPE = Object.freeze({
 });
 
 export function escapeHtml(value = '') {
-  return String(value).replace(/[&<>'"]/g, character => HTML_ESCAPE[character]);
+  return String(value ?? '').replace(/[&<>'"]/g, character => HTML_ESCAPE[character]);
 }
 
 export function escapeAttribute(value = '') {

@@ -11,7 +11,7 @@ assert.match(app,/overview-secondary">\$\{renderGlobalAgreementCard\([^}]+\)\}\$
 assert.match(app,/class="section-card global-agreement global-agreement-card/);
 assert.match(app,/summary-context-item summary-context-method/);
 assert.match(css,/\.summary-context-chips \{[\s\S]*grid-template-columns:max-content max-content minmax\(0,1fr\)/);
-assert.match(css,/\.summary-context-chips > \.summary-solar-pair \{[\s\S]*grid-column:1 \/ -1/);
+assert.doesNotMatch(css,/summary-solar-(?:pair|chip)/,'removed solar badges must not linger in CSS');
 assert.match(css,/\.timeline-ruler-slot span::after \{ content:none; display:none; \}/);
 assert.match(css,/\.timeline-ruler-slot::after \{[\s\S]*background:linear-gradient/);
 assert.match(css,/\.timeline-full \{ margin-top:8px; \}/);
