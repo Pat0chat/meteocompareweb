@@ -169,6 +169,7 @@ export function normalizeBatchedForecast(raw, city, models, requestedHours=null)
         apparentTemperature:alignIndices(hourlyIndices,apparentH),
         dewPoint2m:alignIndices(hourlyIndices,dewPointH),
         relativeHumidity2m:alignIndices(hourlyIndices,humidityH),
+        sunshineDuration:alignIndices(hourlyIndices,read(hourlyRaw,'sunshine_duration',FORECAST_PHYSICAL_LIMITS.sunshineHourlySeconds)),
         pressureMsl:alignIndices(hourlyIndices,read(hourlyRaw,'pressure_msl',FORECAST_PHYSICAL_LIMITS.pressureMslHpa)),
         precipitation:alignIndices(hourlyIndices,read(hourlyRaw,'precipitation',FORECAST_PHYSICAL_LIMITS.precipitationHourlyMm)),
         precipitationProbability:alignIndices(hourlyIndices,read(hourlyRaw,'precipitation_probability',FORECAST_PHYSICAL_LIMITS.precipitationProbabilityPercent,true)),
@@ -195,6 +196,7 @@ export function normalizeBatchedForecast(raw, city, models, requestedHours=null)
         weatherCode:alignIndices(dailyIndices,read(dailyRaw,'weather_code',FORECAST_PHYSICAL_LIMITS.weatherCode,true)),
         sunrise:alignIndices(dailyIndices,strings(values(dailyRaw,'sunrise',model,single,true))),
         sunset:alignIndices(dailyIndices,strings(values(dailyRaw,'sunset',model,single,true))),
+        sunshineDuration:alignIndices(dailyIndices,read(dailyRaw,'sunshine_duration',FORECAST_PHYSICAL_LIMITS.sunshineDailySeconds)),
       }
     };
     sanitizeIncompleteFutureDaily(series);

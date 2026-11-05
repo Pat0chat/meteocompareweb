@@ -11,11 +11,11 @@ const { forecast:FORECAST_URL, geocoding:GEOCODING_URL, archive:ARCHIVE_URL, pre
 
 const HOURLY_VARS = [
   'temperature_2m','apparent_temperature','dew_point_2m','relative_humidity_2m','pressure_msl','precipitation','precipitation_probability','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high',
-  'wind_speed_10m','wind_direction_10m','wind_gusts_10m','weather_code'
+  'wind_speed_10m','wind_direction_10m','wind_gusts_10m','weather_code','sunshine_duration'
 ].join(',');
 const DAILY_VARS = [
   'temperature_2m_max','temperature_2m_min','apparent_temperature_max','apparent_temperature_min','pressure_msl_mean','pressure_msl_min','pressure_msl_max','precipitation_sum','precipitation_probability_max',
-  'wind_speed_10m_max','wind_gusts_10m_max','wind_direction_10m_dominant','weather_code','sunrise','sunset'
+  'wind_speed_10m_max','wind_gusts_10m_max','wind_direction_10m_dominant','weather_code','sunrise','sunset','sunshine_duration'
 ].join(',');
 
 async function fetchJson(url, timeoutMs=30000, externalSignal=null, category='other', cacheTtlMs=0) {
@@ -90,11 +90,11 @@ export async function searchCities(query, language='fr', signal=null) {
   return normalizeGeocodingResults(data?.results);
 }
 
-function forecastUrl(city, models, forecastDays, forecastHours, includeDaily=true, includeAtmospheric=true) {
+function forecastUrl(city, models, forecastDays, forecastHours, includeDaily=true, includeAtmospheric=true, includeSunshine=true) {
   const u = withCityCoordinates(new URL(FORECAST_URL),city);
   u.searchParams.set('models', models.map(m=>m.apiKey).join(','));
-  u.searchParams.set('hourly', includeAtmospheric?HOURLY_VARS:HOURLY_VARS.split(',').filter(key=>!['dew_point_2m','relative_humidity_2m'].includes(key)).join(','));
-  if (includeDaily) u.searchParams.set('daily', DAILY_VARS);
+  u.searchParams.set('hourly',HOURLY_VARS.split(',').filter(key=>(includeAtmospheric||!['dew_point_2m','relative_humidity_2m'].includes(key))&&(includeSunshine||key!=='sunshine_duration')).join(','));
+  if (includeDaily) u.searchParams.set('daily',includeSunshine?DAILY_VARS:DAILY_VARS.split(',').filter(key=>key!=='sunshine_duration').join(','));
   u.searchParams.set('timezone', city.timezone || 'auto');
   u.searchParams.set('forecast_days', String(Math.max(1, forecastDays)));
   // A rolling hourly window avoids losing most of short regional models late in
@@ -122,8 +122,8 @@ function modelRecoveryHours(model, requestedHours) {
   return Math.max(1, Math.min(requestedHours, model.recoveryRequestHours || model.horizonHours || model.maxForecastDays*24));
 }
 
-async function fetchModelGroup(city, models, forecastDays, forecastHours, includeAtmospheric=true) {
-  const raw=await fetchJson(forecastUrl(city,models,forecastDays,forecastHours,true,includeAtmospheric),30000,null,'forecast');
+async function fetchModelGroup(city, models, forecastDays, forecastHours, includeAtmospheric=true, includeSunshine=true) {
+  const raw=await fetchJson(forecastUrl(city,models,forecastDays,forecastHours,true,includeAtmospheric,includeSunshine),30000,null,'forecast');
   return normalizeBatchedForecast(raw,city,models,forecastHours);
 }
 function isModelSelectionFailure(error){return error?.code==='OPEN_METEO_ERROR'||(error?.code==='HTTP_ERROR'&&Number(error.status)>=400&&Number(error.status)<500&&![408,429].includes(Number(error.status)));}
@@ -132,8 +132,12 @@ async function isolateRejectedModelGroup(city,models,forecastDays,forecastHours,
   if(models.length===1){
     // Some regional model APIs may reject an optional atmospheric variable.
     // Preserve the original weather forecast instead of silently losing that model.
-    try{return {parts:[await fetchModelGroup(city,models,forecastDays,forecastHours,false)],errors:{}};}
-    catch(fallbackError){return {parts:[],errors:{[models[0].id]:modelRequestError(fallbackError)}};}
+    try{return {parts:[await fetchModelGroup(city,models,forecastDays,forecastHours,true,false)],errors:{}};}
+    catch(sunshineError){
+      if(!isModelSelectionFailure(sunshineError))throw sunshineError;
+      try{return {parts:[await fetchModelGroup(city,models,forecastDays,forecastHours,false,false)],errors:{}};}
+      catch(fallbackError){return {parts:[],errors:{[models[0].id]:modelRequestError(fallbackError)}};}
+    }
   }
   const middle=Math.ceil(models.length/2),left=models.slice(0,middle),right=models.slice(middle);
   const [a,b]=await Promise.all([fetchModelGroupResilient(city,left,forecastDays,forecastHours),fetchModelGroupResilient(city,right,forecastDays,forecastHours)]);
@@ -159,7 +163,18 @@ export async function fetchForecast(city, enabledModelIds, requestedDays=7, prev
   const requestHours=maxDays*24;
   let normalized;
   try{normalized=await fetchModelGroup(city,models,maxDays,requestHours);}
-  catch(error){if(!isModelSelectionFailure(error))throw error;const fallback=await isolateRejectedModelGroup(city,models,maxDays,requestHours,error);normalized=mergeForecastParts(city,models,fallback.parts,fallback.errors);}
+  catch(error){
+    if(!isModelSelectionFailure(error))throw error;
+    // Sunshine is not yet exposed by every regional provider. Retrying the
+    // *whole* batch without this optional variable avoids splitting dozens
+    // of healthy models into individual API calls (and preserves old data).
+    try{normalized=await fetchModelGroup(city,models,maxDays,requestHours,true,false);}
+    catch(withoutSunshineError){
+      if(!isModelSelectionFailure(withoutSunshineError))throw withoutSunshineError;
+      const fallback=await isolateRejectedModelGroup(city,models,maxDays,requestHours,withoutSunshineError);
+      normalized=mergeForecastParts(city,models,fallback.parts,fallback.errors);
+    }
+  }
 
   // Multi-model payloads can occasionally contain a severely truncated series
   // for an otherwise available model. Detect this generically for every model

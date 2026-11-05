@@ -8,7 +8,7 @@ const graphic=app.slice(app.indexOf('function renderGraphicForecastView('),app.i
 // not flatten the main temperature, feels-like and dewpoint curves.
 assert.match(graphic,/tempValues=points\.flatMap\(point=>\[point\.temperatureC,point\.apparentTemperatureC,point\.dewPointC\]\)/);
 assert.doesNotMatch(graphic,/const normalValues=.*tempMinNormal/);
-assert.match(graphic,/tempAxis=graphicNiceRange\(tempValues\.length\?tempValues:\[0,30\],\{minimumSpan:0\.8,targetTicks:5,paddingSteps:0\.05\}\)/);
+assert.match(graphic,/tempAxis=graphicNiceRange\(tempValues\.length\?tempValues:\[0,30\],\{minimumSpan:0\.8,targetTicks:5,paddingSteps:0\.05,snug:true\}\)/);
 assert.match(graphic,/const yTemp=value=>tempBottom-\(value-tempMin\)\/tempSpan/);
 for(const samples of [[15.1,15.3,15.6],[24.1,24.5,25],[-2.3,-2.1,-1.9]]){
   const tight=graphicNiceRange(samples,{minimumSpan:.8,targetTicks:5,paddingSteps:.05});

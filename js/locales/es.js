@@ -14,6 +14,11 @@ export const catalog = Object.freeze({
   "timeFormat12":"12 h (AM/PM)",
 
   "sunSection":"Sol",
+  "chmiCoverageHint":"Balcanes y oeste de Turquía (zona de Estambul), no toda Turquía.",
+  "sunshineDuration":"Horas de sol",
+  "sunshineShort":"Sol",
+  "sunshineEstimatedHint":"Estimación orientativa a partir de nubes y horas de luz",
+  "sunshineNativeHint":"Duración del sol prevista por el modelo",
   "daylightDuration":"Duración del día",
   "uvIndex":"Índice UV",
   "uvDailyMax":"UV máximo de hoy",

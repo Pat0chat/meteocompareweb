@@ -82,6 +82,7 @@ const OPTICAL_OFFSETS={
 };
 
 const METRICS={
+  sunshine:'<g class="wx-metric-stroke"><circle cx="24" cy="24" r="9"/><path d="M24 3.5v8M24 36.5v8M3.5 24h8M36.5 24h8M9.5 9.5l5.7 5.7M32.8 32.8l5.7 5.7M38.5 9.5l-5.7 5.7M15.2 32.8l-5.7 5.7"/></g>',
   uv:'<g class="wx-metric-stroke"><circle cx="24" cy="24" r="9"/><path d="M24 3.5v8M24 36.5v8M3.5 24h8M36.5 24h8M9.5 9.5l5.7 5.7M32.8 32.8l5.7 5.7M38.5 9.5l-5.7 5.7M15.2 32.8l-5.7 5.7"/></g><path class="wx-metric-highlight" d="M20 20a5.6 5.6 0 0 1 7.5 0"/>',
   dewPoint:'<g class="wx-metric-stroke"><path d="M24 6.5C20 13.2 13.5 20.3 13.5 26a10.5 10.5 0 0 0 21 0C34.5 20.3 28 13.2 24 6.5Z"/><path d="M7.5 40h33M13 37c3.5-1.9 7.2-2.3 11-2.3s7.5.4 11 2.3"/><path class="wx-metric-highlight" d="M17.6 26.1c0 3.2 2.1 5.4 5 6"/></g>',
   humidity:'<g class="wx-metric-stroke"><circle cx="24" cy="24" r="18"/><path d="M24 10.5s-9 10.1-9 16.5a9 9 0 0 0 18 0C33 20.6 24 10.5 24 10.5Z"/><path d="M19.5 27.5c.6 2.1 1.8 3.5 4.5 3.9"/></g>',

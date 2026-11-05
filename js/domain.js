@@ -345,12 +345,42 @@ export function hourlyConfidenceBand(forecast, metric='TEMPERATURE', horizonHour
   }).filter(Boolean);
 }
 
+// Sunshine duration is a *forecast of bright sun*, not astronomical daylight.
+// Open-Meteo exposes seconds; older cached models may have no such field.
+// A cloud-cover proxy is deliberately marked indicative and cannot exceed
+// the daylight fraction of the relevant hour. The local civil times are
+// compared on the same wall-clock axis, avoiding browser timezone changes.
+export function modelSunshineHour(series,index){
+  const value=series?.hourly?.sunshineDuration?.[index];
+  if(Number.isFinite(value)&&value>=0&&value<=3600)return {hours:value/3600,estimated:false};
+  const ts=series?.hourly?.timestamps?.[index];
+  const day=ts?.slice(0,10),dayIndex=series?.daily?.dates?.indexOf(day);
+  if(dayIndex==null||dayIndex<0)return {hours:null,estimated:false};
+  const sunrise=series.daily.sunrise?.[dayIndex],sunset=series.daily.sunset?.[dayIndex];
+  const start=localTimestampValue(ts),rise=localTimestampValue(sunrise),set=localTimestampValue(sunset);
+  const cloud=series.hourly.cloudCover?.[index];
+  if(![start,rise,set,cloud].every(Number.isFinite)||cloud<0||cloud>100||set<=rise)return {hours:null,estimated:false};
+  const daylight=Math.max(0,Math.min(start+3600000,set)-Math.max(start,rise))/3600000;
+  return {hours:Math.max(0,Math.min(1,daylight*Math.pow(1-cloud/100,1.2))),estimated:true};
+}
+export function modelSunshineDay(series,date){
+  const index=series?.daily?.dates?.indexOf(date);
+  if(index==null||index<0)return {hours:null,estimated:false};
+  const native=series.daily.sunshineDuration?.[index];
+  if(Number.isFinite(native)&&native>=0&&native<=90000)return {hours:Math.min(24,native/3600),estimated:false};
+  const rise=localTimestampValue(series.daily.sunrise?.[index]),set=localTimestampValue(series.daily.sunset?.[index]);
+  if(!Number.isFinite(rise)||!Number.isFinite(set)||set<=rise)return {hours:null,estimated:false};
+  const cloud=dailyCloudCoverMean(series,date);
+  if(!Number.isFinite(cloud))return {hours:null,estimated:false};
+  return {hours:Math.max(0,Math.min(24,(set-rise)/3600000*Math.pow(1-cloud/100,1.2))),estimated:true};
+}
+
 export function aggregateDay(forecast, date, options={}) {
   const data=[];
   for(const [modelId,series] of Object.entries(forecast.seriesByModel||{})){
     const index=series.daily.dates.indexOf(date);
     if(index<0)continue;
-    const dailyVote=dailyCondition(series,date),temperatures=dailyTemperatureValues(series,index);
+    const dailyVote=dailyCondition(series,date),temperatures=dailyTemperatureValues(series,index),sunshineResult=modelSunshineDay(series,date);
     data.push({
       modelId,
       tempMax:temperatures.max,tempMin:temperatures.min,
@@ -358,6 +388,8 @@ export function aggregateDay(forecast, date, options={}) {
       apparentTempMin:physicalValue(series.daily.apparentTempMin?.[index],FORECAST_PHYSICAL_LIMITS.temperatureC),
       dewPoint:dailyAtmosphericMean(series,date,'dewPoint2m',FORECAST_PHYSICAL_LIMITS.temperatureC),
       humidity:dailyAtmosphericMean(series,date,'relativeHumidity2m',FORECAST_PHYSICAL_LIMITS.relativeHumidityPercent),
+      sunshine:sunshineResult.hours,
+      sunshineEstimated:sunshineResult.estimated,
       precip:physicalValue(series.daily.precipitationSum[index],FORECAST_PHYSICAL_LIMITS.precipitationDailyMm),cloud:dailyCloudCoverMean(series,date),
       wind:physicalValue(series.daily.windSpeedMax[index],FORECAST_PHYSICAL_LIMITS.windKmh),gust:physicalValue(series.daily.windGustsMax[index],FORECAST_PHYSICAL_LIMITS.gustKmh),
       direction:physicalValue(series.daily.windDirection10mDominant[index],FORECAST_PHYSICAL_LIMITS.directionDeg),precipProb:physicalValue(series.daily.precipitationProbabilityMax[index],FORECAST_PHYSICAL_LIMITS.precipitationProbabilityPercent),
@@ -378,7 +410,7 @@ export function aggregateDay(forecast, date, options={}) {
       : null;
   }
   const weights=options?.weightsByVariable||{},calibrationLeadDay=dailyCalibrationLeadDay(forecast,date);
-  const metricForKey=key=>['tempMax','tempMin','apparentTempMax','apparentTempMin','dewPoint'].includes(key)?'temperature':['wind','gust','direction'].includes(key)?'wind':['condition','cloud','humidity'].includes(key)?'condition':'precipitation';
+  const metricForKey=key=>['tempMax','tempMin','apparentTempMax','apparentTempMin','dewPoint'].includes(key)?'temperature':['wind','gust','direction'].includes(key)?'wind':['condition','cloud','humidity','sunshine'].includes(key)?'condition':'precipitation';
   const entries=key=>data
     .filter(row=>row.comparable[metricForKey(key)]&&Number.isFinite(row[key]))
     .map(row=>({modelId:row.modelId,value:row[key]}));
@@ -389,6 +421,7 @@ export function aggregateDay(forecast, date, options={}) {
   const tempMin=calculate('tempMin','temperature',.5,3,{calibration:{}});
   const dewPoint=calculate('dewPoint','temperature',.5,3,{calibration:{}});
   const humidity=calculate('humidity','condition',10,50,{min:0,max:100,calibration:{}});
+  const sunshine=calculate('sunshine','condition',1,6,{min:0,max:24,calibration:{}});
   const apparentTempMax=entries('apparentTempMax').length?calculate('apparentTempMax','temperature',.5,3,{calibration:{}}):null;
   const apparentTempMin=entries('apparentTempMin').length?calculate('apparentTempMin','temperature',.5,3,{calibration:{}}):null;
   const wind=calculate('wind','wind',2,12,{min:0});
@@ -412,6 +445,7 @@ export function aggregateDay(forecast, date, options={}) {
     tempMax:tempMax.central,tempMin:tempMin.central,
     apparentTempMax:apparentTempMax?.central??null,apparentTempMin:apparentTempMin?.central??null,
     dewPoint:dewPoint.central,humidity:humidity.central,
+    sunshineHours:sunshine.central,sunshineEstimated:data.some(row=>Number.isFinite(row.sunshine)&&row.sunshineEstimated),
     precip:precip.centralAmountMm,precipProbability:precip.probabilityPercent,
     precipConditional:precip.conditionalAmountMm,precipExpected:precip.expectedAmountMm,precipConditionAmount:precip.conditionAmountMm,
     precipitationDiagnostics:{probabilityPercent:precip.probabilityPercent,agreementPercent:precip.convergencePercent,occurrenceAgreementPercent:precip.occurrenceConvergencePercent,amountAgreementPercent:precip.amountConvergencePercent,dispersion:precip.dispersion||null,historicalReliabilityPercent:precip.historicalReliabilityPercent??null,evidenceLevel:precip.evidenceLevel||null},
@@ -488,6 +522,8 @@ export function buildTimelinePoints(forecast, mode='HOURLY', now=new Date(), opt
       const apparentTemperature=hourly?physicalValue(modelSeries.hourly.apparentTemperature?.[index],FORECAST_PHYSICAL_LIMITS.temperatureC):null;
       const dewPoint=hourly?physicalValue(modelSeries.hourly.dewPoint2m?.[index],FORECAST_PHYSICAL_LIMITS.temperatureC):dailyAtmosphericMean(modelSeries,key,'dewPoint2m',FORECAST_PHYSICAL_LIMITS.temperatureC);
       const humidity=hourly?physicalValue(modelSeries.hourly.relativeHumidity2m?.[index],FORECAST_PHYSICAL_LIMITS.relativeHumidityPercent):dailyAtmosphericMean(modelSeries,key,'relativeHumidity2m',FORECAST_PHYSICAL_LIMITS.relativeHumidityPercent);
+      const sunshineResult=hourly?modelSunshineHour(modelSeries,index):modelSunshineDay(modelSeries,key);
+      const sunshine=sunshineResult.hours,sunshineEstimated=sunshineResult.estimated;
       const apparentTempMin=hourly?null:(tempComparable?physicalValue(modelSeries.daily.apparentTempMin?.[index],FORECAST_PHYSICAL_LIMITS.temperatureC):null);
       const apparentTempMax=hourly?null:(tempComparable?physicalValue(modelSeries.daily.apparentTempMax?.[index],FORECAST_PHYSICAL_LIMITS.temperatureC):null);
       const precipitation=hourly?physicalValue(modelSeries.hourly.precipitation[index],FORECAST_PHYSICAL_LIMITS.precipitationHourlyMm):(precipComparable?physicalValue(modelSeries.daily.precipitationSum[index],FORECAST_PHYSICAL_LIMITS.precipitationDailyMm):null);
@@ -502,8 +538,8 @@ export function buildTimelinePoints(forecast, mode='HOURLY', now=new Date(), opt
       const precipTemperature=hourly?temperature:dailyPrecipitationTemperature(modelSeries,key);
       const conditionResult=conditionComparable?(hourly?hourlyCondition(modelSeries,index):dailyCondition(modelSeries,key)):{condition:null,inferred:false};
       const condition=conditionResult.condition,conditionInferred=conditionResult.inferred;
-      if([temperature,tempMin,tempMax,apparentTemperature,apparentTempMin,apparentTempMax,dewPoint,humidity,precipitation,precipitationProbability,pressure,pressureMin,pressureMax,cloudCover,wind,windGust,windDirection,precipTemperature].some(Number.isFinite)||(condition&&condition!==CONDITION.UNKNOWN)){
-        snaps.push({modelId,temperature,tempMin,tempMax,apparentTemperature,apparentTempMin,apparentTempMax,dewPoint,humidity,precipitation,precipitationProbability,pressure,pressureMin,pressureMax,cloudCover,wind,windGust,windDirection,precipTemperature,condition,conditionInferred});
+      if([temperature,tempMin,tempMax,apparentTemperature,apparentTempMin,apparentTempMax,dewPoint,humidity,sunshine,precipitation,precipitationProbability,pressure,pressureMin,pressureMax,cloudCover,wind,windGust,windDirection,precipTemperature].some(Number.isFinite)||(condition&&condition!==CONDITION.UNKNOWN)){
+        snaps.push({modelId,temperature,tempMin,tempMax,apparentTemperature,apparentTempMin,apparentTempMax,dewPoint,humidity,sunshine,sunshineEstimated,precipitation,precipitationProbability,pressure,pressureMin,pressureMax,cloudCover,wind,windGust,windDirection,precipTemperature,condition,conditionInferred});
       }
     }
 
@@ -513,6 +549,7 @@ export function buildTimelinePoints(forecast, mode='HOURLY', now=new Date(), opt
     const apparentMinEntries=hourly?[]:snaps.map(row=>({modelId:row.modelId,value:row.apparentTempMin}));
     const dewPointEntries=snaps.map(row=>({modelId:row.modelId,value:row.dewPoint}));
     const humidityEntries=snaps.map(row=>({modelId:row.modelId,value:row.humidity}));
+    const sunshineEntries=snaps.map(row=>({modelId:row.modelId,value:row.sunshine}));
     const pressureEntries=snaps.map(row=>({modelId:row.modelId,value:row.pressure}));
     const pressureMinEntries=hourly?[]:snaps.map(row=>({modelId:row.modelId,value:row.pressureMin}));
     const pressureMaxEntries=hourly?[]:snaps.map(row=>({modelId:row.modelId,value:row.pressureMax}));
@@ -527,6 +564,7 @@ export function buildTimelinePoints(forecast, mode='HOURLY', now=new Date(), opt
     const apparentMinForecast=hourly||!apparentMinEntries.some(row=>Number.isFinite(row.value))?null:forecastEngineContinuous(apparentMinEntries,engineConfig(options,'temperature',.5,3,{calibration:{}}));
     const dewPointForecast=forecastEngineContinuous(dewPointEntries,engineConfig(options,'temperature',.5,3,{calibration:{}}));
     const humidityForecast=forecastEngineContinuous(humidityEntries,engineConfig(options,'condition',10,50,{min:0,max:100,calibration:{}}));
+    const sunshineForecast=forecastEngineContinuous(sunshineEntries,engineConfig(options,'condition',1,6,{min:0,max:hourly?1:24,calibration:{}}));
     const pressureForecast=forecastEngineContinuous(pressureEntries,engineConfig(options,'pressure',.5,8,{calibration:{}}));
     const pressureMinForecast=hourly?null:forecastEngineContinuous(pressureMinEntries,engineConfig(options,'pressure',.5,8,{calibration:{}}));
     const pressureMaxForecast=hourly?null:forecastEngineContinuous(pressureMaxEntries,engineConfig(options,'pressure',.5,8,{calibration:{}}));
@@ -593,6 +631,8 @@ export function buildTimelinePoints(forecast, mode='HOURLY', now=new Date(), opt
       apparentTemperatureC:hourly?apparentForecast?.central??null:null,
       dewPointC:dewPointForecast.central,
       relativeHumidityPercent:humidityForecast.central,
+      sunshineHours:sunshineForecast.central,
+      sunshineEstimated:snaps.some(row=>Number.isFinite(row.sunshine)&&row.sunshineEstimated),
       apparentTempMinC:hourly?null:apparentMinForecast?.central??null,
       apparentTempMaxC:hourly?null:apparentForecast?.central??null,
       tempMinC:hourly?null:minForecast?.central??null,

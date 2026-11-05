@@ -97,11 +97,21 @@ export function graphicNiceAxis(maxValue,{minimum=1,targetTicks=3}={}){
   const step=niceStep(safeMax,targetTicks),max=Math.max(step,Math.ceil(safeMax/step)*step);
   return {min:0,max:roundTick(max),step,ticks:ticksBetween(0,max,step)};
 }
-export function graphicNiceRange(values,{minimumSpan=8,targetTicks=4,paddingSteps=.35}={}){
+export function graphicNiceRange(values,{minimumSpan=8,targetTicks=4,paddingSteps=.35,snug=false}={}){
   const finite=(values||[]).filter(Number.isFinite);
   if(!finite.length)return {min:1000,max:1020,step:5,ticks:[1000,1005,1010,1015,1020]};
   const rawMin=Math.min(...finite),rawMax=Math.max(...finite),center=(rawMin+rawMax)/2;
   const safeSpan=Math.max(minimumSpan,rawMax-rawMin),step=niceStep(safeSpan,targetTicks);
+  if(snug){
+    // Axis boundaries need not sit on ticks: tight bounds prevent an entire
+    // unused five-degree band above a forecast, especially in Fahrenheit.
+    const margin=Math.max(minimumSpan*.08,(rawMax-rawMin)*.07);
+    const min=roundTick(Math.min(rawMin,center-safeSpan/2)-margin);
+    const max=roundTick(Math.max(rawMax,center+safeSpan/2)+margin);
+    const first=Math.ceil((min-1e-9)/step)*step;
+    const ticks=[];for(let n=0;n<30;n++){const v=roundTick(first+n*step);if(v>max+1e-8)break;ticks.push(v);}
+    return {min,max,step,ticks:ticks.length?ticks:[roundTick((min+max)/2)]};
+  }
   const min=roundTick(Math.floor((Math.min(rawMin,center-safeSpan/2)-step*paddingSteps)/step)*step);
   const max=roundTick(Math.ceil((Math.max(rawMax,center+safeSpan/2)+step*paddingSteps)/step)*step);
   return {min,max,step,ticks:ticksBetween(min,max,step)};

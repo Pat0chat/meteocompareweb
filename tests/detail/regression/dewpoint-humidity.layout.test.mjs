@@ -45,4 +45,5 @@ assert.match(graphic,/y:yHumidity\(point\.relativeHumidityPercent\)/);
 assert.match(graphic,/t\('aboutVisualVariableHumidity'\)/);
 assert.match(graphic,/horizontalGrid\(humidityTicks,yHumidity,'humidity'\)/);
 assert.match(graphic,/role="img" aria-label="\$\{attr\(`\$\{label\} \(\$\{unit\}\)`\)\}"/);
+assert.match(root('cache-version.js'),/METEOCOMPARE_CACHE_VERSION = 'v\d+[-a-z0-9]+'/,'the updated PWA cache key has a valid version');
 console.log('Chronology metric formatting and compact dual axes without overlap: OK');

@@ -5746,7 +5746,7 @@ html[data-theme="dark"] .home-temperature-area { opacity:.23; }
   box-shadow:0 8px 24px color-mix(in srgb,var(--text) 3%,transparent);
 }
 .detail-chrono-view[data-chrono-mode="HOURLY"] { --detail-chrono-axis-height:72px; }
-.detail-chrono-labels { position:relative; z-index:2; display:grid; grid-template-rows:var(--detail-chrono-date-height) var(--detail-chrono-temp-height) var(--detail-chrono-atmosphere-height) var(--detail-chrono-atmosphere-height) var(--detail-chrono-pressure-height) var(--detail-chrono-axis-height) var(--detail-chrono-rain-height) var(--detail-chrono-cloud-height) var(--detail-chrono-wind-height) var(--detail-chrono-agreement-height); background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 3%,var(--surface)),var(--surface)); }
+.detail-chrono-labels { position:relative; z-index:2; display:grid; grid-template-rows:var(--detail-chrono-date-height) var(--detail-chrono-temp-height) var(--detail-chrono-atmosphere-height) var(--detail-chrono-atmosphere-height) var(--detail-chrono-atmosphere-height) var(--detail-chrono-pressure-height) var(--detail-chrono-axis-height) var(--detail-chrono-rain-height) var(--detail-chrono-cloud-height) var(--detail-chrono-wind-height) var(--detail-chrono-agreement-height); background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 3%,var(--surface)),var(--surface)); }
 .detail-chrono-labels::after { content:""; position:absolute; top:10px; right:0; bottom:10px; width:1px; background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--border-strong) 48%,transparent) 12%,color-mix(in srgb,var(--border-strong) 48%,transparent) 88%,transparent); }
 .detail-chrono-row-label { min-width:0; display:flex; align-items:center; gap:7px; padding:8px 9px; color:var(--muted); }
 .detail-chrono-row-label .wx-icon { width:1.18rem; height:1.18rem; flex:0 0 auto; }
@@ -6539,3 +6539,25 @@ html[data-clock="h12"] .home-weather-timeline { --home-timeline-step:82px; }
 .timeline-humidity-metric .timeline-metric-icon { color:#7281cc; }
 .graphic-legend .dew-point > .wx-icon { width:16px; height:16px; flex:0 0 auto; color:#15a7a6; }
 .graphic-legend .humidity > .wx-icon { width:16px; height:16px; flex:0 0 auto; color:#7281cc; }
+
+/* V8: sunshine uses the same metric geometry as dew point and humidity. */
+.detail-chrono-row-label.sunshine, .timeline-sunshine-metric .timeline-metric-icon, .home-weather-fact.sunshine .home-weather-fact-icon { color:#cf9d2c; }
+.detail-chrono-sunshine { height:var(--detail-chrono-atmosphere-height); background:color-mix(in srgb,#cf9d2c 3%,var(--surface)); }
+.timeline-sunshine-metric { --timeline-rail-accent:#cf9d2c; grid-template-columns:19px minmax(0,1fr) auto; grid-template-rows:18px 10px 16px; height:64px; min-height:64px; gap:2px 4px; padding:6px 2px; }
+.timeline-sunshine-metric > .timeline-metric-label { grid-column:2; grid-row:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:18px; }
+.timeline-sunshine-metric > strong { grid-column:3; grid-row:1; justify-self:end; min-width:0; font-variant-numeric:tabular-nums; font-size:.70rem; white-space:nowrap; }
+.timeline-sunshine-metric > small { grid-column:2 / -1; overflow:hidden; text-overflow:ellipsis; }
+.graphic-sunshine-hour { display:block; font-family:var(--tech-font); font-size:.70rem; line-height:1.15; color:color-mix(in srgb,#cf9d2c 79%,var(--text)); font-variant-numeric:tabular-nums; white-space:nowrap; }
+/* The chart dates already have their own row; hour labels are two stacked lines. */
+.graphic-hour { align-content:center; row-gap:1px; }
+@media(max-width:620px){ .graphic-sunshine-hour { font-size:.70rem; } }
+
+/* Four solar facts now form a readable 2×2 grid, including small screens. */
+.summary-sun-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.summary-sun-fact { padding-block:7px; }
+.summary-sun-fact:nth-child(odd) { border-left:0; }
+.summary-sun-fact:nth-child(n+3) { border-top:1px solid var(--border); }
+.home-weather-fact.sunshine { --fact-accent:#cf9d2c; }
+
+/* Coverage limit of the optional CHMI model, visible without a tooltip. */
+.model-coverage-hint { display:block; margin-top:5px; color:var(--muted); font-size:.70rem; line-height:1.3; }

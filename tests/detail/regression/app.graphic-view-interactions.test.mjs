@@ -14,7 +14,7 @@ assert.doesNotMatch(app,/index%6===0\?`<span class="graphic-temp-value">/);
 assert.match(app,/class="graphic-time-axis"[\s\S]*class="graphic-hour-row">\$\{timeAxis\}<\/div><div class="graphic-date-row">\$\{dateAxis\}<\/div>/);
 assert.match(app,/class="graphic-date-block/);
 assert.match(app,/data-graphic-hour-index="\$\{index\}"/);
-assert.doesNotMatch(app,/class="graphic-hour[^`]*<small>/);
+assert.match(app,/<small class="graphic-sunshine-hour"/,'hourly chart now shows compact sunshine duration');
 assert.doesNotMatch(app,/graphic-day-strip-shell/);
 
 // The graphic header no longer exposes a settings shortcut.
@@ -62,7 +62,7 @@ assert.match(css,/\.graphic-legend \.wind-direction > i \{/);
 // Expensive tooltip markup is generated lazily and SVG grids are batched into paths.
 assert.match(app,/const graphicTooltipContentCache = new Map\(\)/);
 assert.match(app,/graphicTooltipContentCache\.set\(id,\{type:'wind',point,html:null\}\)/);
-assert.match(app,/if\(cached\.html==null\)cached\.html=graphicTooltipMarkup/);
+assert.match(app,/if\(cached\.html==null\)\{populateGraphicTooltipModels\(cached\.point\);cached\.html=graphicTooltipMarkup/);
 assert.match(app,/horizontalGrid=\(ticks,y,kind=''\)=>/);
 assert.match(app,/verticalGrid=\(height\)=>/);
 assert.match(css,/\.graphic-plot \{[^}]*contain: layout paint style;/s);

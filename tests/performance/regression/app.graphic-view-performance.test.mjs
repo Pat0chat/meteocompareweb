@@ -22,7 +22,7 @@ assert.match(app,/function renderNow\(\)[\s\S]*resetGraphicInteractions\(\);/);
 assert.match(app,/graphicTooltipContentCache\.set\(id,\{type:'temperature',point,html:null\}\)/);
 assert.match(app,/graphicTooltipContentCache\.set\(id,\{type:'rain',point,html:null\}\)/);
 assert.match(app,/graphicTooltipContentCache\.set\(id,\{type:'wind',point,html:null\}\)/);
-assert.match(app,/if\(cached\.html==null\)cached\.html=graphicTooltipMarkup/);
+assert.match(app,/if\(cached\.html==null\)\{populateGraphicTooltipModels\(cached\.point\);cached\.html=graphicTooltipMarkup/);
 assert.doesNotMatch(app,/graphic-tooltip-source|graphicTooltipEdgeClass/);
 
 // The wide 7-day plots keep paint containment and avoid large-area SVG drop-shadow filters.
@@ -42,7 +42,7 @@ assert.match(css,/\.graphic-build-shell \{/);
 // Timeline consensus work and hourly timestamp indexes are cached across rerenders/views.
 assert.match(app,/timelines:new Map\(\)/);
 assert.match(app,/function cachedTimelinePoints\(f,mode='HOURLY'/);
-assert.match(app,/points=cachedTimelinePoints\(f,'HOURLY',new Date\(\),\{\.\.\.normalizeForecastOptions\(engineContext\),hourlyHorizonHours:168,includeModelValues:true\}\)/);
+assert.match(app,/points=cachedTimelinePoints\(f,'HOURLY',new Date\(\),\{\.\.\.normalizeForecastOptions\(engineContext\),hourlyHorizonHours:168,includeModelValues:false\}\)/);
 const domain=fs.readFileSync(new URL('../../../js/domain.js',import.meta.url),'utf8');
 assert.match(domain,/const hourlyAxisCache=new WeakMap\(\)/);
 assert.match(domain,/cachedAxis\?\.timestamps===ts&&cachedAxis\.timezone===timezone/);

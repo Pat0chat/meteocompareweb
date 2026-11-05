@@ -14,6 +14,11 @@ export const catalog = Object.freeze({
   "timeFormat12":"12 Stunden (AM/PM)",
 
   "sunSection":"Sonne",
+  "chmiCoverageHint":"Balkanregion und Westtürkei (Raum Istanbul), nicht die gesamte Türkei.",
+  "sunshineDuration":"Sonnenscheindauer",
+  "sunshineShort":"Sonne",
+  "sunshineEstimatedHint":"Ungefähre Schätzung anhand von Bewölkung und Tageslicht",
+  "sunshineNativeHint":"Vom Modell prognostizierte Sonnenscheindauer",
   "daylightDuration":"Tageslänge",
   "uvIndex":"UV-Index",
   "uvDailyMax":"UV-Tagesmaximum",

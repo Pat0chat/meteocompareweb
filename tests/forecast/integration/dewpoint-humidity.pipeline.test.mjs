@@ -74,5 +74,5 @@ assert.ok(forecastSeriesIssues(invalid).includes('HOURLY_relativeHumidity2m_INVA
 
 const api=readFileSync(new URL('../../../js/api.js',import.meta.url),'utf8');
 assert.match(api,/dew_point_2m','relative_humidity_2m'/);
-assert.match(api,/includeAtmospheric\?HOURLY_VARS/,'unsupported model can fall back to original core fields');
+assert.match(api,/includeAtmospheric\|\|!\['dew_point_2m','relative_humidity_2m'\]\.includes\(key\)/,'unsupported model can fall back to original core fields');
 console.log('Dew point and humidity: multi-model data pipeline, missing values, quality and units OK');
