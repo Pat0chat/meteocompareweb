@@ -1,2 +1,2 @@
 // MeteoCompare Web PWA cache version. Bump whenever runtime/static assets change.
-globalThis.METEOCOMPARE_CACHE_VERSION = 'v229-home-uv-facts';
+globalThis.METEOCOMPARE_CACHE_VERSION = 'v230-home-sunshine-uv-pair';
