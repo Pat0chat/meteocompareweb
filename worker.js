@@ -122,9 +122,9 @@ async function collectServiceStatus(env){
   if(meteoFranceApiKey(env))checks.push(probe('Météo-France Vigilance',METEOFRANCE_VIGILANCE_URL,{headers:{Accept:'*/*',apikey:meteoFranceApiKey(env)}}));else services.push({name:'Météo-France Vigilance',ok:false,state:'down',status:null,latencyMs:null,detail:'Non configuré'});
   return services.concat(await Promise.all(checks));
 }
-async function recordServiceChecks(env,services,{minimumIntervalSeconds=900}={}){
+async function recordServiceChecks(env,services,{minimumIntervalSeconds=900,sealPreviousDay=false}={}){
   const stub=analyticsStub(env);if(!stub||!Array.isArray(services)||!services.length)return;
-  try{await stub.fetch('https://analytics.internal/service-checks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({minimumIntervalSeconds,checks:services})});}catch{}
+  try{await stub.fetch('https://analytics.internal/service-checks',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({minimumIntervalSeconds,checks:services,sealPreviousDay})});}catch{}
 }
 const ADMIN_STATUS_MAX_AGE_SECONDS=900;
 async function latestRecordedServiceStatus(env){
@@ -136,7 +136,7 @@ async function adminStatus(env){
   if(recorded&&recorded.ageSeconds<ADMIN_STATUS_MAX_AGE_SECONDS)return {generatedAt:recorded.generatedAt,appVersion:APP_VERSION,services:recorded.services};
   const services=await collectServiceStatus(env);await recordServiceChecks(env,services,{minimumIntervalSeconds:ADMIN_STATUS_MAX_AGE_SECONDS});return {generatedAt:new Date().toISOString(),appVersion:APP_VERSION,services};
 }
-async function scheduledServiceSnapshot(env){const services=await collectServiceStatus(env);await recordServiceChecks(env,services,{minimumIntervalSeconds:1200});}
+async function scheduledServiceSnapshot(env){const services=await collectServiceStatus(env);await recordServiceChecks(env,services,{minimumIntervalSeconds:1200,sealPreviousDay:true});}
 function noStorePrivateResponse(response){const headers=new Headers(response.headers);headers.set('cache-control','no-store');headers.set('x-content-type-options','nosniff');headers.set('referrer-policy','no-referrer');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});}
 async function noStoreAdminAsset(response){const secured=noStorePrivateResponse(response),headers=new Headers(secured.headers);headers.set('x-robots-tag','noindex, nofollow');headers.set('permissions-policy','camera=(), microphone=(), geolocation=()');if(String(headers.get('content-type')||'').toLowerCase().includes('text/html'))headers.set('content-security-policy',"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");return new Response(secured.body,{status:secured.status,statusText:secured.statusText,headers});}
 async function serveAdminPage(request,env){return noStoreAdminAsset(await env.ASSETS.fetch(request));}
@@ -151,7 +151,7 @@ export default {async fetch(request,env,ctx){const url=new URL(request.url),path
   if(path==='/_mcx/admin/session'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');return headOrBody(request,jsonResponse({authenticated:await verifySession(request,env),configured:adminConfigured(env)},200,{'cache-control':'no-store'}));}
   if(path==='/_mcx/admin/login')return adminLogin(request,env);
   if(path==='/_mcx/admin/logout')return adminLogout(request);
-  if(path==='/_mcx/admin/analytics'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');if(!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401,{'cache-control':'no-store'});const days=Math.max(1,Math.min(180,Number(url.searchParams.get('days'))||30));const response=await analyticsStub(env).fetch(`https://analytics.internal/summary?days=${days}`);return headOrBody(request,noStorePrivateResponse(response));}
+  if(path==='/_mcx/admin/analytics'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');if(!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401,{'cache-control':'no-store'});const days=Math.max(1,Math.min(180,Number(url.searchParams.get('days'))||30));const compare=url.searchParams.get('compare')!=='0';const response=await analyticsStub(env).fetch(`https://analytics.internal/summary?days=${days}&compare=${compare?1:0}`);return headOrBody(request,noStorePrivateResponse(response));}
   if(path==='/_mcx/admin/status'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');if(!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401);return headOrBody(request,jsonResponse(await adminStatus(env),200,{'cache-control':'no-store'}));}
   if(path==='/_mcx/admin/messages'||path.startsWith('/_mcx/admin/messages/'))return adminUserMessages(request,env,path);
   if(path.startsWith('/_mcx/'))return new Response('Not Found',{status:404,headers:{'cache-control':'no-store'}});

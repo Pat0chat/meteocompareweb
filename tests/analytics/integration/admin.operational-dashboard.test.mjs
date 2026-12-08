@@ -20,6 +20,7 @@ assert.match(worker,/class VigilanceCache/,'Vigilance must expose a shared Durab
 assert.match(wrangler,/"name": "VIGILANCE_CACHE"/,'shared Vigilance cache binding must be deployed');
 assert.match(wrangler,/"VigilanceCache"/,'shared Vigilance cache Durable Object must have a migration');
 assert.match(js,/Cache edge/);assert.match(js,/Cache partagé/);assert.match(js,/Météo-France/);
-assert.match(store,/cache_status='shared'/);assert.match(store,/cache_status IN \('upstream','miss'\)/);
+const rollups=read('js/server/analytics-rollups.js');
+assert.match(rollups,/cache==='shared'/);assert.match(rollups,/\['upstream','miss'\]\.includes\(cache\)/);
 
 console.log('Operational admin overview, comparisons, monitoring history and auto-refresh: OK');

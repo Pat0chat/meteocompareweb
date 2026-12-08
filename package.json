@@ -2,6 +2,7 @@
   "name": "meteocompare-web",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
     "build": "node tools/build-site.mjs",
     "preview": "node tools/preview-site.mjs",

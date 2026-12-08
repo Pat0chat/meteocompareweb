@@ -14,7 +14,7 @@ assert.match(worker,/Secure/);
 assert.match(worker,/SameSite=Strict/);
 assert.match(worker,/isLocalCloudflareRequest/);
 assert.match(store,/CREATE TABLE IF NOT EXISTS events/);
-assert.match(store,/COUNT\(DISTINCT/);
+assert.match(read('js/server/analytics-rollups.js'),/unique\.add\(row\.visitor\)/);
 assert.match(wrangler,/"new_sqlite_classes"/);
 assert.match(wrangler,/"class_name": "AnalyticsStore"/);
 assert.match(wrangler,/"\/admin"/);
