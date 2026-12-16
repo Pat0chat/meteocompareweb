@@ -44,6 +44,7 @@
         <nav class="section-nav" aria-label="Sections de l’administration">
           <a href="#overview" data-section-link="overview" class="active">Vue d’ensemble</a>
           <a href="#messages-management" data-section-link="messages-management">Messages</a>
+          <a href="#displays-management" data-section-link="displays-management">Écrans</a>
           <a href="#audience" data-section-link="audience">Audience</a>
           <a href="#usage" data-section-link="usage">Usage</a>
           <a href="#vigilance" data-section-link="vigilance">Vigilance</a>
@@ -102,6 +103,31 @@
             <div class="card-head"><div><p class="card-kicker">Diffusion</p><h3>Messages configurés</h3></div><span id="message-count" class="small-note"></span></div>
             <div id="user-message-list" class="admin-message-list"></div>
           </article>
+        </div>
+      </section>
+
+      <section id="displays-management" class="dashboard-section section-anchor">
+        <div class="section-title compact"><div><p class="eyebrow">MeteoCompare Display</p><h2>Écrans connectés</h2><p class="section-description">Configurez les terminaux e-paper reTerminal E1001 (800 × 480). Le Worker calcule et prépare les images ; le terminal les télécharge en Wi-Fi.</p></div><button id="display-reload" type="button" class="ghost">Recharger</button></div>
+        <div class="display-grid">
+          <article class="card"><div class="card-head"><div><p class="card-kicker">Configuration</p><h3 id="display-editor-title">Nouvel écran</h3></div></div>
+            <form id="display-form" class="message-form">
+              <div class="message-form-grid">
+                <label>Nom<input id="display-name" required maxlength="80" placeholder="Écran du salon"></label>
+                <label>Actualisation<select id="display-interval"><option value="30">30 minutes</option><option value="60">1 heure</option><option value="120">2 heures</option><option value="180">3 heures</option><option value="360">6 heures</option></select></label>
+                <div class="span-2"><label for="display-city-query">Localité</label><div class="display-search"><input id="display-city-query" maxlength="100" placeholder="Rechercher une ville"><button id="display-search" type="button" class="ghost">Rechercher</button></div><select id="display-city-results" aria-label="Résultats de recherche" hidden></select><p id="display-city-selected" class="small-note">Aucune localité sélectionnée.</p></div>
+                <label>Moteur<select id="display-engine"></select></label>
+                <label>Disposition<select id="display-layout"><option value="complete">Tableau complet</option><option value="simple">Météo essentielle</option><option value="hourly">Prévisions horaires</option></select></label>
+                <fieldset class="span-2 display-fieldset"><legend>Modèles (1 à 10)</legend><div id="display-models" class="display-checks"></div></fieldset>
+                <fieldset class="span-2 display-fieldset"><legend>Informations à afficher</legend><div id="display-modules" class="display-checks"></div></fieldset>
+              </div>
+              <div class="message-options"><label><input id="display-enabled" type="checkbox" checked><span>Activé</span></label></div>
+              <p class="small-note">La disposition « météo essentielle » masque la chronologie ; « prévisions horaires » masque la météo actuelle et les jours suivants. Les profils de calibration historiques locaux du navigateur ne sont pas transmis. Les moteurs utilisent leurs valeurs de repli sans profil.</p>
+              <div class="message-form-actions"><button id="display-save" type="submit" disabled>Enregistrer</button><button id="display-cancel" type="button" class="ghost">Nouveau</button></div>
+            </form>
+            <div id="display-credentials" hidden><h3>Appairage du terminal</h3><p class="small-note">Copiez ces valeurs maintenant dans config.h. Le jeton ne sera plus affiché ; vous pourrez le renouveler.</p><textarea id="display-credentials-text" readonly rows="6" aria-label="Configuration du terminal"></textarea><button id="display-copy" type="button" class="ghost">Copier</button><button id="display-hide-token" type="button" class="ghost">Masquer</button></div>
+            <p id="display-status" class="form-status" role="status" aria-live="polite"></p>
+          </article>
+          <article class="card"><div class="card-head"><div><p class="card-kicker">Parc</p><h3>Écrans enregistrés</h3></div></div><div id="display-list" class="display-list"><p class="empty">Chargement…</p></div><div id="display-preview-panel" hidden><h3 id="display-preview-title">Aperçu</h3><label for="display-preview-page">Page à prévisualiser</label><select id="display-preview-page"><option value="home">Synthèse</option><option value="temperature">Températures</option><option value="rain-wind">Pluie et vent</option><option value="agreement">Convergence</option><option value="vigilance">Vigilance</option></select><img id="display-preview" width="800" height="480" alt="Aperçu monochrome du terminal"><p class="small-note">Image exacte envoyée au terminal ; dernière génération disponible.</p></div></article>
         </div>
       </section>
 

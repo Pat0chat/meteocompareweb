@@ -29,6 +29,10 @@
       {
         "name": "USER_MESSAGES",
         "class_name": "UserMessageStore"
+      },
+      {
+        "name": "DISPLAYS",
+        "class_name": "DisplayStore"
       }
     ]
   },
@@ -49,6 +53,12 @@
       "tag": "user-messages-v1",
       "new_sqlite_classes": [
         "UserMessageStore"
+      ]
+    },
+    {
+      "tag": "displays-v1",
+      "new_sqlite_classes": [
+        "DisplayStore"
       ]
     }
   ],

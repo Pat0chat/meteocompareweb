@@ -223,6 +223,10 @@ La version web utilise une **mesure d’audience first-party** propre à MeteoCo
 Aucun cookie analytics ni identifiant persistant n’est créé par MeteoCompare. Aucun nom/identifiant de ville, coordonnée, requête de recherche, favori, valeur météo, prévision brute ou historique local n’est envoyé. GPC, DNT et l’opt-out local restent respectés. L’envoi est limité aux domaines de production configurés afin que localhost et les previews ne polluent pas les statistiques. Voir `ANALYTICS.md` pour la liste des événements/propriétés, le stockage SQLite et la configuration de `/admin`.
 
 La politique complète est dans `PRIVACY.md`.
+### Écrans connectés e-paper (MeteoCompare Display)
+
+Le Worker peut désormais collecter les prévisions pour des écrans configurés dans `/admin`, générer une image monochrome 800 × 480 et la servir à un reTerminal E1001 authentifié. Voir le [guide MeteoCompare Display](DISPLAY.md) pour le déploiement, l'appairage, le firmware et les limites de fonctionnement. Les localités configurées explicitement par l'administrateur sont distinctes des données des utilisateurs Web et de l'analytics.
+
 ### Configuration Cloudflare détaillée
 
 Voir [`CLOUDFLARE.md`](CLOUDFLARE.md) pour les valeurs exactes à saisir dans **Settings > Build**, aussi bien pour Workers Builds que pour l'ancien flux Pages.

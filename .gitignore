@@ -11,3 +11,7 @@ Thumbs.db
 .env
 .env.*
 .wrangler/
+
+# reTerminal local credentials / compilation
+firmware/reterminal-e1001/src/config.h
+firmware/reterminal-e1001/.pio/

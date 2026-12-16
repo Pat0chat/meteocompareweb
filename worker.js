@@ -6,7 +6,8 @@ import { injectBaseHref } from './js/server/html-shell.js';
 import { VIGILANCE_DEPARTMENT_PATTERN, normalizeMeteoFranceApiKey, meteoFranceUpstreamError, vigilanceUnavailablePayload, vigilanceDepartmentPayload } from './js/server/vigilance-shared.js';
 import { AnalyticsStore } from './js/server/analytics-store.js';
 import { UserMessageStore } from './js/server/user-message-store.js';
-export { AnalyticsStore, UserMessageStore };
+import { DisplayStore } from './js/server/display-store.js';
+export { AnalyticsStore, UserMessageStore, DisplayStore };
 export class VigilanceCache{
   constructor(ctx,env){this.ctx=ctx;this.env=env;this.refreshPromise=null;}
   async current(){return await this.ctx.storage.get('carte');}
@@ -93,6 +94,16 @@ async function adminUserMessages(request,env,path){
   return noStorePrivateResponse(await stub.fetch(target,init));
 }
 
+function displayStub(env){const b=env?.DISPLAYS;return b?(b.getByName?b.getByName('global'):b.get(b.idFromName('global'))):null;}
+async function routeDisplays(request,env,url,admin){
+  if(admin&&!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401,{'cache-control':'no-store'});
+  if(admin&&!['GET','HEAD'].includes(request.method)&&request.headers.get('origin')&&request.headers.get('origin')!==url.origin)return jsonResponse({error:'INVALID_ORIGIN'},403);
+  const stub=displayStub(env);if(!stub)return jsonResponse({error:'DISPLAY_STORAGE_NOT_CONFIGURED'},503,{'cache-control':'no-store'});
+  const prefix=admin?'/_mcx/admin/displays':'/_mcx/display',suffix=url.pathname.slice(prefix.length),target=`https://displays.internal/${admin?'admin':'device'}${suffix}${url.search}`;
+  const forwarded=new Headers();for(const key of ['authorization','if-none-match','content-type'])if(request.headers.has(key))forwarded.set(key,request.headers.get(key));
+  const init={method:request.method,headers:forwarded};if(!['GET','HEAD'].includes(request.method)){init.body=request.body;init.duplex='half';}
+  const response=await stub.fetch(new Request(target,init));const headers=new Headers(response.headers);headers.set('cache-control','private, no-store, no-transform');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}
 function isLocalCloudflareRequest(request){try{const url=new URL(request.url),local=ANALYTICS_CONFIG.localDevelopment||{};return url.protocol==='http:'&&(local.hosts||[]).includes(url.hostname.toLowerCase())&&String(url.port||'')===String(local.port||'');}catch{return false;}}
 export function proxySystemHealth(request,env){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');return headOrBody(request,jsonResponse({ok:true,service:'meteocompare-worker',version:APP_VERSION,checkedAt:new Date().toISOString(),capabilities:{forecastProxy:false,vigilanceProxy:true,vigilanceConfigured:Boolean(meteoFranceApiKey(env)),vigilanceSharedCache:Boolean(env?.VIGILANCE_CACHE),userMessagesStorage:Boolean(env?.USER_MESSAGES),analyticsStorage:Boolean(env?.ANALYTICS),analyticsHashing:Boolean(env?.ANALYTICS_HASH_SECRET),admin:Boolean(env?.ADMIN_PASSWORD&&env?.ADMIN_SESSION_SECRET)}},200,{'cache-control':'no-store','x-meteocompare-health':'ok'}));}
 function botUserAgent(ua){return /bot|spider|crawler|headless|preview|slurp|bingpreview/i.test(ua||'');}
@@ -154,6 +165,8 @@ export default {async fetch(request,env,ctx){const url=new URL(request.url),path
   if(path==='/_mcx/admin/analytics'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');if(!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401,{'cache-control':'no-store'});const days=Math.max(1,Math.min(180,Number(url.searchParams.get('days'))||30));const compare=url.searchParams.get('compare')!=='0';const response=await analyticsStub(env).fetch(`https://analytics.internal/summary?days=${days}&compare=${compare?1:0}`);return headOrBody(request,noStorePrivateResponse(response));}
   if(path==='/_mcx/admin/status'){if(!['GET','HEAD'].includes(request.method))return methodNotAllowed('GET, HEAD');if(!await requireAdmin(request,env))return jsonResponse({error:'UNAUTHORIZED'},401);return headOrBody(request,jsonResponse(await adminStatus(env),200,{'cache-control':'no-store'}));}
   if(path==='/_mcx/admin/messages'||path.startsWith('/_mcx/admin/messages/'))return adminUserMessages(request,env,path);
+  if(path==='/_mcx/admin/displays'||path.startsWith('/_mcx/admin/displays/'))return routeDisplays(request,env,url,true);
+  if(path.startsWith('/_mcx/display/'))return routeDisplays(request,env,url,false);
   if(path.startsWith('/_mcx/'))return new Response('Not Found',{status:404,headers:{'cache-control':'no-store'}});
   if(path==='/admin')return serveAdminPage(request,env);
   if(path==='/admin/')return Response.redirect(new URL('/admin',request.url),308);
@@ -161,4 +174,4 @@ export default {async fetch(request,env,ctx){const url=new URL(request.url),path
   if(path==='/admin.css')return serveAdminAsset(request,env,'/admin.css');
   if(path==='/admin.html')return Response.redirect(new URL('/admin',request.url),302);
   return serveApplicationAsset(request,env);
-},async scheduled(_controller,env,ctx){ctx.waitUntil(scheduledServiceSnapshot(env));}};
+},async scheduled(_controller,env,ctx){ctx.waitUntil(scheduledServiceSnapshot(env));const displays=displayStub(env);if(displays)ctx.waitUntil(displays.fetch('https://displays.internal/tick',{method:'POST'}));}};

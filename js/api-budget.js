@@ -6,8 +6,9 @@ const MEMORY_CACHE_MAX_ENTRIES=48;
 const LIMITS={minute:120,hour:1000,day:5000}; // local runaway guards, intentionally below provider free-tier limits
 const PROVIDER_LIMITS={minute:600,hour:5000,day:10000,month:300000};
 
-function safeRead(){try{return JSON.parse(localStorage.getItem(USAGE_KEY)||'{}')||{};}catch{return {};}}
-function safeWrite(value){try{localStorage.setItem(USAGE_KEY,JSON.stringify(value));}catch{}}
+let serverUsage={};
+function safeRead(){if(typeof localStorage==='undefined')return structuredClone(serverUsage);try{return JSON.parse(localStorage.getItem(USAGE_KEY)||'{}')||{};}catch{return {};}}
+function safeWrite(value){if(typeof localStorage==='undefined'){serverUsage=value;return;}try{localStorage.setItem(USAGE_KEY,JSON.stringify(value));}catch{}}
 function keys(now=Date.now()){
   const d=new Date(now),day=d.toISOString().slice(0,10),hour=d.toISOString().slice(0,13),minute=d.toISOString().slice(0,16),month=d.toISOString().slice(0,7);
   return {day,hour,minute,month};
@@ -37,7 +38,7 @@ function remember(key,value,ttlMs){
 export function apiUsageSnapshot(){
   const value=safeRead(),k=keys();return {minute:countBucket(value,k.minute),hour:countBucket(value,k.hour),day:countBucket(value,k.day),month:countBucket(value,k.month),categories:value.categories?.[k.day]||{},lastAt:value.lastAt||null,limits:{...LIMITS},providerLimits:{...PROVIDER_LIMITS}};
 }
-export function resetApiUsage(){try{localStorage.removeItem(USAGE_KEY);}catch{}}
+export function resetApiUsage(){serverUsage={};try{localStorage.removeItem(USAGE_KEY);}catch{}}
 
 export async function fetchOpenMeteoJson(url,{timeoutMs=30000,signal=null,category='other',cacheTtlMs=0,dedupe=true}={}){
   const key=String(url),now=Date.now(),cached=memoryCache.get(key);

@@ -35,7 +35,7 @@ export async function fetchNetworkResponse(url,{
   const timer=Number.isFinite(timeoutMs)&&timeoutMs>0?setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs):null;
   try{
     let response;
-    try{response=await fetchImpl(url,{method,headers:headers||undefined,body,cache,credentials,referrerPolicy,redirect,signal:controller.signal});}
+    try{response=await fetchImpl(url,{method,headers:headers||undefined,body,...(cache==='default'?{}:{cache}),credentials,referrerPolicy,redirect,signal:controller.signal});}
     catch(error){if(timedOut)throw timeoutError(timeoutMs);throw error;}
     if(!response?.ok)throw httpError(response);
     return response;
