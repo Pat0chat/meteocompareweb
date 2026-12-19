@@ -1,15 +1,20 @@
 import { fetchForecast } from '../api.js';
-import { currentConditions,aggregateDay,buildTimelinePoints,selectRegularTimelinePoints,cityToday,addDays } from '../domain.js';
+import { currentConditions,aggregateDay,buildTimelinePoints,cityToday,addDays } from '../domain.js';
 import { uvMaxForDate } from '../uv.js';
 import { resolveFrenchDepartment } from '../features/vigilance.js';
 import { vigilanceDepartmentPayload } from './vigilance-shared.js';
+// Keep up to eight consecutive hourly slots; never invent forecasts for missing hours.
+export function displayHourlyPoints(chart){
+  const start=chart[0]?.epochMs;
+  return chart.filter(p=>!Number.isFinite(start)||!Number.isFinite(p.epochMs)||p.epochMs<start+8*3600000).slice(0,8);
+}
 export function summarizeForecast(forecast,d,now=new Date()){
   const timezone=forecast.city?.timezone||forecast.timezone||d.city.timezone, today=cityToday(timezone,now),options={forecastEngine:d.engine};
   const current=currentConditions(forecast,now,options);
   const days=Array.from({length:6},(_,i)=>{const a=aggregateDay(forecast,addDays(today,i),options);return {date:a.date,min:a.tempMin,max:a.tempMax,condition:a.condition,precip:a.precip,wind:a.wind,humidity:a.humidity,confidence:a.confidence?.overallPercent??null,uv:uvMaxForDate(forecast,a.date)};});
   const timeline=buildTimelinePoints(forecast,'HOURLY',now,{...options,hourlyHorizonHours:24});
   const point=p=>({time:p.timestamp||p.key,epochMs:p.epochMs,temperature:p.temperatureC,apparent:p.apparentTemperatureC,condition:p.condition,precip:p.precipitationMm,rainProbability:p.precipitationPercent,wind:p.windKmh,gust:p.windGustKmh,confidence:p.convergencePercent});
-  const hourly=selectRegularTimelinePoints(timeline,8,3).map(point),chart=timeline.slice(0,24).map(point);
+  const chart=timeline.slice(0,24).map(point),hourly=displayHourlyPoints(chart);
   if(!Number.isFinite(current.temperature)&&!days.some(x=>Number.isFinite(x.min)||Number.isFinite(x.max))&&!hourly.some(x=>Number.isFinite(x.temperature)))throw Error('NO_USABLE_DATA');
   return {generatedAt:now.toISOString(),fetchedAt:forecast.fetchedAt||now.toISOString(),timezone,today,current:{temperature:current.temperature,apparent:current.apparentTemperature,humidity:current.humidity,wind:current.wind,condition:current.condition,modelCount:current.modelCount,familyCount:current.familyCount},days,hourly,chart,engine:d.engine};
 }

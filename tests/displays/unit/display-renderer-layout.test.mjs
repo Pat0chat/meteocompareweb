@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { renderDisplay,frameToPng,FRAME_BYTES,WIDTH,HEIGHT } from '../../../js/server/display-renderer.js';
 import { validateDisplay,DISPLAY_MODULES } from '../../../js/server/display-contracts.js';
 const city={id:'123456',name:'Saint-Rémy-en-Bouzemont-Saint-Genest-et-Isson',latitude:48.6,longitude:4.7,timezone:'Europe/Paris'};
-const w={today:'2026-12-15',timezone:'Europe/Paris',generatedAt:'2026-12-15T09:30:00Z',current:{temperature:-28,apparent:-36,humidity:100,wind:117,condition:'FREEZING_RAIN',modelCount:10,familyCount:8},days:Array.from({length:6},(_,i)=>({date:`2026-12-${15+i}`,min:-34,max:-19,condition:['SNOW','THUNDERSTORM','OVERCAST','CLEAR','FOG','RAIN'][i],precip:112.4,wind:110,humidity:99,uv:12.3,confidence:100})),hourly:Array.from({length:8},(_,i)=>({time:`2026-12-15T${String(i*3).padStart(2,'0')}:00`,temperature:-28,precip:21.3,condition:'SNOW_SHOWERS'}))};
+const w={today:'2026-12-15',timezone:'Europe/Paris',generatedAt:'2026-12-15T09:30:00Z',current:{temperature:-28,apparent:-36,humidity:100,wind:117,condition:'FREEZING_RAIN',modelCount:10,familyCount:8},days:Array.from({length:6},(_,i)=>({date:`2026-12-${15+i}`,min:-34,max:-19,condition:['SNOW','THUNDERSTORM','OVERCAST','CLEAR','FOG','RAIN'][i],precip:112.4,wind:110,humidity:99,uv:12.3,confidence:100})),hourly:Array.from({length:8},(_,i)=>({time:`2026-12-15T${String(i+10).padStart(2,'0')}:00`,temperature:-28,precip:21.3,condition:'SNOW_SHOWERS'}))};
 const row=(f,y)=>f.subarray(y*WIDTH/8,(y+1)*WIDTH/8);
 const white=(f,y)=>row(f,y).every(b=>b===255);
 const ink=(f,x,y,width,height)=>{for(let j=y;j<y+height;j++)for(let i=x;i<x+width;i++)if(!(f[j*100+(i>>3)]&(128>>(i&7))))return true;return false;};

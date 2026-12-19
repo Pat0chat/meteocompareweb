@@ -182,7 +182,7 @@ function pageHeader(r,d,w,page){
 }
 function pageFooter(r,w,page,source='Open-Meteo'){
   rule(r,451);text(r,`Actualisé ${dateStamp(w.generatedAt,w.timezone)} · ${source}`,24,455,485,20,12);
-  text(r,`${PAGE_IDS.indexOf(page)+1} / ${PAGE_IDS.length}  ·  Gauche / Droite`,515,455,261,20,14,true,'right');
+  text(r,`${PAGE_IDS.indexOf(page)+1} / ${PAGE_IDS.length}  ·  Gauche / Milieu`,515,455,261,20,14,true,'right');
 }
 function segment(r,x0,y0,x1,y1,width=2,dotted=false){const steps=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let i=0;i<=steps;i++){if(dotted&&Math.floor(i/5)%2)continue;r.rect(Math.round(x0+(x1-x0)*i/steps),Math.round(y0+(y1-y0)*i/steps),width,width);}}
 const finite=(points,key)=>points.map(p=>p[key]).filter(Number.isFinite);

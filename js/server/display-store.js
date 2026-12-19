@@ -1,6 +1,6 @@
 import { DISPLAY_META,DISPLAY_PAGES,validateDisplay,weatherKey,publicDisplay } from './display-contracts.js';
 import { searchCities,citySearchLocationLabel } from '../api.js';
-import { collectDisplayWeather,collectDisplayVigilance } from './display-weather.js';
+import { collectDisplayWeather,collectDisplayVigilance,displayHourlyPoints } from './display-weather.js';
 import { renderDisplayPage,frameToPng,FRAME_BYTES } from './display-renderer.js';
 const HOUR=3600000,MINUTE=60000,MAX_DISPLAYS=10;
 const headers={'cache-control':'private, no-store, no-transform','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
@@ -33,6 +33,8 @@ export class DisplayStore{
       if(!w||!Array.isArray(w.chart)||now-Date.parse(w.generatedAt)>=HOUR||(force&&now-Date.parse(w.generatedAt)>=5*MINUTE)){
         await this.reserve();w=await collectDisplayWeather(d,w);await this.storage.put(key,w);
       }
+      // Old cached summaries already contain the hourly chart; migrate without extra provider calls.
+      w={...w,hourly:displayHourlyPoints(w.chart)};
       const vigilance=await collectDisplayVigilance(d,this.env),telemetry=await this.storage.get(telemetryKey(d.id));
       const {uvCache,...weather}=w,entries={},etags={};
       for(const {id:page} of DISPLAY_PAGES){
@@ -79,7 +81,7 @@ export class DisplayStore{
         if(!tags.every(t=>typeof t==='string'&&/^"[a-f0-9]{64}"$/.test(t)))return json({error:'NO_FRAME'},503,h);
         const manifest=Uint8Array.from(tags.flatMap(t=>t.slice(1,-1).match(/../g).map(b=>parseInt(b,16))));
         const etag=`"${hex(await crypto.subtle.digest('SHA-256',manifest))}"`;
-        const responseHeaders={...h,etag,'content-type':'application/octet-stream','x-mcx-bundle-version':'1'};
+        const responseHeaders={...h,etag,'content-type':'application/octet-stream','x-mcx-bundle-version':'1','x-mcx-weather-at':state.weatherAt||'','x-mcx-weather-error':state.error?'1':'0'};
         if(request.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers:responseHeaders});
         const bundle=new Uint8Array(manifest.length+FRAME_BYTES*DISPLAY_PAGES.length);bundle.set(manifest);
         for(const [i,p] of DISPLAY_PAGES.entries()){

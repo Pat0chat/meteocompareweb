@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {displayHourlyPoints} from '../../../js/server/display-weather.js';
+const start=Date.parse('2026-12-15T20:00:00Z');
+const chart=Array.from({length:24},(_,i)=>({epochMs:start+i*3600000,time:new Date(start+i*3600000).toISOString().slice(0,16),temperature:i}));
+assert.deepEqual(displayHourlyPoints(chart),chart.slice(0,8));
+assert.equal(displayHourlyPoints(chart)[4].time,'2026-12-16T00:00');
+assert.deepEqual(displayHourlyPoints(chart.filter((_,i)=>i!==2)),chart.slice(0,8).filter((_,i)=>i!==2));
+assert.deepEqual(displayHourlyPoints([]),[]);
+assert.deepEqual(displayHourlyPoints(chart.slice(0,2)),chart.slice(0,2));
+console.log('Display hourly timeline: one-hour steps, midnight, missing hours and empty forecast: OK');
