@@ -4,14 +4,16 @@
 #include <string.h>
 #include <time.h>
 namespace mcx {
-constexpr char FIRMWARE[]="1.3.0";
+constexpr char FIRMWARE[]="2.0.0";
 enum class Sync : uint8_t { Never, Updated, Unchanged, Error, Disabled, NoFrame };
 struct MonitorState {
   Sync result;
   int64_t attemptedAt,successAt;
   int16_t bundleHttp,heartbeatHttp,rssi;
   bool wifiAttempted,wifiConnected;
-  uint32_t received;
+  uint32_t received,successes,failures;
+  uint8_t changedPages,reusedPages,batterySamples;
+  uint16_t batteryHistory[8];
   char weatherAt[21]; // UTC, ISO 8601 date/time truncated to minutes for display
   bool workerError;
   char error[96];
@@ -30,6 +32,12 @@ inline int batteryPercent(int mv){
   if(mv<2500||mv>5000)return -1;
   int p=(mv-3300+4)/9;
   return p<0?0:p>100?100:p;
+}
+inline void recordBattery(MonitorState& s,int mv){
+  if(batteryPercent(mv)<0)return;
+  if(s.batterySamples>8)s.batterySamples=0;
+  if(s.batterySamples==8){for(unsigned i=1;i<8;i++)s.batteryHistory[i-1]=s.batteryHistory[i];s.batterySamples=7;}
+  s.batteryHistory[s.batterySamples++]=mv;
 }
 inline void utcStamp(int64_t epoch,char* out,size_t len){
   if(epoch<1700000000){snprintf(out,len,"Indisponible");return;}

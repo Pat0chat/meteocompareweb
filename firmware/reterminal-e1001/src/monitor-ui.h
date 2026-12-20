@@ -7,7 +7,7 @@ struct MonitorView {
   MonitorState state;
   int batteryMv;
   bool fsReady;
-  uint8_t cachedPages;
+  uint8_t cachedPages,expectedPages;
   uint32_t usedBytes,totalBytes,refreshMinutes;
   uint64_t remainingSeconds;
 };
@@ -64,7 +64,9 @@ inline void renderMonitor(uint8_t* frame,const MonitorView& v){
   r.text(b,38,172,212,bold40);
   if(percent>=0)snprintf(b,sizeof b,"%d mV  ·  estimation",v.batteryMv);else snprintf(b,sizeof b,"Mesure indisponible");
   r.text(b,38,197,215,regular14);
-  r.outline(38,207,210,9);if(percent>=0)r.rect(41,210,204*percent/100,3);
+  if(s.batterySamples>=2&&s.batterySamples<=8){
+    snprintf(b,sizeof b,"Variation : %+d mV / %u relevés",int(s.batteryHistory[s.batterySamples-1])-int(s.batteryHistory[0]),s.batterySamples);r.text(b,38,216,215,regular14);
+  }else{r.outline(38,207,210,9);if(percent>=0)r.rect(41,210,204*percent/100,3);}
   r.text("WI-FI",292,126,216,bold20);
   r.text("En veille",292,170,215,bold32);
   if(s.wifiConnected)snprintf(b,sizeof b,"Dernier accès : OK (%d dBm)",s.rssi);
@@ -86,23 +88,23 @@ inline void renderMonitor(uint8_t* frame,const MonitorView& v){
   utcStamp(s.successAt,c,sizeof c);snprintf(b,sizeof b,"Dernier succès : %s",c);r.text(b,24,363,362,regular16);
   if(s.result==Sync::Never)snprintf(b,sizeof b,"Réception : —");
   else if(s.result==Sync::Unchanged)snprintf(b,sizeof b,"Reçu : 0 octet (cache à jour)");
-  else snprintf(b,sizeof b,"Reçu : %lu / 240160 octets",(unsigned long)s.received);
+  else snprintf(b,sizeof b,"Reçu : %lu octets · %u page(s)",(unsigned long)s.received,s.changedPages);
   r.text(b,24,385,362,regular16);
-  snprintf(b,sizeof b,"%u / 5 pages vérifiées",v.cachedPages);r.text(b,414,298,362,bold24);
+  snprintf(b,sizeof b,"%u / %u pages vérifiées",v.cachedPages,v.expectedPages);r.text(b,414,298,362,bold24);
   if(v.fsReady)snprintf(b,sizeof b,"LittleFS : %lu / %lu Kio",(unsigned long)(v.usedBytes/1024),(unsigned long)(v.totalBytes/1024));
   else snprintf(b,sizeof b,"LittleFS : indisponible");
   r.text(b,414,319,362,regular16);
   if(s.weatherAt[0])snprintf(b,sizeof b,"Météo : %.16s UTC",s.weatherAt);else snprintf(b,sizeof b,"Date météo : indisponible");
   r.text(b,414,341,362,regular16);
-  r.text(s.workerError?"Collecte Worker en échec":"Consultation hors ligne",414,363,362,regular16);
-  r.text("Cache conservé en cas de panne",414,385,362,regular16);
+  snprintf(b,sizeof b,"%u transférée(s) · %u réutilisée(s)",s.changedPages,s.reusedPages);r.text(b,414,363,362,regular16);
+  snprintf(b,sizeof b,"Synchros OK : %lu · Échecs : %lu",(unsigned long)s.successes,(unsigned long)s.failures);r.text(b,414,385,362,regular16);
   // The sync error is never replaced by a heartbeat status; cache and server errors have their own fields.
   r.outline(24,402,752,40);
   r.text("Diagnostic",38,428,105,bold20);
-  const char* message=s.error[0]?s.error:v.cachedPages!=5?"Cache météo incomplet":s.workerError?"Le Worker conserve une météo antérieure":"Aucune erreur détectée";
+  const char* message=s.error[0]?s.error:(!v.expectedPages||v.cachedPages!=v.expectedPages)?"Cache météo incomplet":s.workerError?"Le Worker conserve une météo antérieure":"Aucune erreur détectée";
   r.text(message,155,427,609,regular16);
   r.rect(24,451,752,1);
-  r.text("Vert : retour météo  ·  Blancs : précédent / suivant",24,472,540,regular14);
+  r.text("Vert : retour  ·  Vert long : synchro  ·  Milieu long : accueil",24,472,540,regular14);
   r.text("Écran local · hors ligne",621,472,155,regular14);
 }
 }

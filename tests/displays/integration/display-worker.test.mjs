@@ -4,6 +4,7 @@ import { resetApiUsage } from '../../../js/api-budget.js';
 import { inflateSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
+import { HEADER_BYTES,MANIFEST_BYTES,decodeRle } from '../../../js/server/display-sync.js';
 class MemoryStorage{constructor(){this.map=new Map();}async get(k){return structuredClone(this.map.get(k));}async put(k,v){if(typeof k==='string')this.map.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))this.map.set(a,structuredClone(b));}async list({prefix}){return new Map([...this.map].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k,structuredClone(v)]));}async delete(k){for(const x of Array.isArray(k)?k:[k])this.map.delete(x);}}
 const storage=new MemoryStorage(),env={ADMIN_PASSWORD:'display-test',ADMIN_SESSION_SECRET:'test-session-secret-012345678901234567890123456789',ANALYTICS:{},ASSETS:{fetch:async()=>new Response('asset')}},store=new DisplayStore({storage},env);
 env.DISPLAYS={getByName:()=>({fetch:(request,init)=>store.fetch(typeof request==='string'?new Request(request,init):request)})};
@@ -50,8 +51,35 @@ try{
     const pageResponse=await req(device+'/'+id+'/frame.bin?page='+page,'GET',null,bearer);assert.deepEqual(data,Buffer.from(await pageResponse.arrayBuffer()));
   }
   const notModified=await req(bundlePath,'GET',null,{...bearer,'if-none-match':bundleTag});assert.equal(notModified.status,304);assert.equal(notModified.headers.get('x-mcx-weather-at'),weather.generatedAt);assert.equal((await notModified.arrayBuffer()).byteLength,0);assert.equal(calls,firstCalls,'bundle must not query weather providers');
+  const syncPath=device+'/'+id+'/sync.bin';
+  assert.equal((await req(syncPath)).status,401);
+  assert.deepEqual(deviceConfig.selectedPages,[...pageIds,'sun-moon']);
+  assert.equal(weather.schema,2);assert.ok(weather.moon);assert.ok(weather.events.length);assert.equal(weather.days[0].daylight,510);assert.ok(weather.days[0].models.length>0);assert.ok(weather.chart.some(x=>Number.isFinite(x.modelMin)&&Number.isFinite(x.modelMax)&&Number.isFinite(x.pressure)));
+  const full=await req(syncPath,'GET',null,bearer);assert.equal(full.status,200);assert.equal(full.headers.get('x-mcx-bundle-version'),'2');
+  const packet=Buffer.from(await full.arrayBuffer()),mtag=full.headers.get('etag'),m=packet.subarray(4,4+MANIFEST_BYTES);
+  assert.equal(packet.toString('ascii',0,4),'MCX2');assert.equal(m[0],6);assert.equal(mtag,'"'+createHash('sha256').update(m).digest('hex')+'"');
+  let off=HEADER_BYTES;const inventory=[];
+  for(let i=0;i<6;i++){
+    const slotId=m[1+i*33],digest=m.subarray(2+i*33,34+i*33),desc=4+MANIFEST_BYTES+5*i,n=packet.readUInt32BE(desc+1),codec=packet[desc];
+    assert.equal(slotId,i);assert.ok(codec===1||codec===2);const payload=packet.subarray(off,off+n);off+=n;
+    const frame=codec===2?decodeRle(payload):payload;assert.equal(frame.length,48000);assert.deepEqual(createHash('sha256').update(frame).digest(),digest);
+    inventory.push(slotId+':'+digest.toString('hex'));
+  }
+  assert.equal(off,packet.length);assert.ok(packet.length<6*48000);
+  const completeHave=inventory.join(',');
+  const cached=await req(syncPath,'GET',null,{...bearer,'x-mcx-have':completeHave,'if-none-match':mtag});assert.equal(cached.status,304);
+  const one=await req(syncPath,'GET',null,{...bearer,'x-mcx-have':inventory.slice(0,5).join(','),'if-none-match':mtag});assert.equal(one.status,200);
+  const oneBytes=Buffer.from(await one.arrayBuffer());for(let i=0;i<5;i++)assert.equal(oneBytes[4+MANIFEST_BYTES+i*5],0);assert.ok(oneBytes[4+MANIFEST_BYTES+25]>0);
+  assert.equal((await req(syncPath,'GET',null,{...bearer,'x-mcx-have':'broken'})).status,400);
+  assert.equal((await req(admin+'/'+id,'PUT',{...config,pages:[]},auth)).status,400);
+  const ordered=['sun-moon','home'];
+  assert.equal((await req(admin+'/'+id,'PUT',{...config,pages:ordered},auth)).status,200);
+  const reorder=await req(syncPath,'GET',null,{...bearer,'x-mcx-have':completeHave,'if-none-match':mtag});assert.equal(reorder.status,200);
+  const re=Buffer.from(await reorder.arrayBuffer());assert.equal(re.length,HEADER_BYTES);assert.deepEqual([re[4],re[5],re[38]],[2,5,0]);
+  assert.equal((await req(admin+'/'+id,'PUT',config,auth)).status,200);
+  assert.equal(calls,firstCalls,'differential synchronization and page order do not collect weather');
   // Simulate one missing or mismatched page: no partial snapshot may be served.
-  const savedPage=await storage.get('page:'+id+':temperature');await storage.delete('page:'+id+':temperature');assert.equal((await req(bundlePath,'GET',null,bearer)).status,503);await storage.put('page:'+id+':temperature',{...savedPage,etag:'"'+ '0'.repeat(64)+'"'});assert.equal((await req(bundlePath,'GET',null,bearer)).status,503);await storage.put('page:'+id+':temperature',savedPage);
+  const savedPage=await storage.get('page:'+id+':temperature');await storage.delete('page:'+id+':temperature');assert.equal((await req(bundlePath,'GET',null,bearer)).status,503);assert.equal((await req(syncPath,'GET',null,bearer)).status,503);await storage.put('page:'+id+':temperature',{...savedPage,etag:'"'+ '0'.repeat(64)+'"'});assert.equal((await req(bundlePath,'GET',null,bearer)).status,503);await storage.put('page:'+id+':temperature',savedPage);
   assert.equal(pageTags.size,5);assert.equal((await req(device+'/'+id+'/frame.bin?page=bad','GET',null,bearer)).status,400);assert.equal(calls,firstCalls,'navigation cannot query weather providers');
   const second=await (await req(admin,'POST',{...config,name:'Cuisine'},auth)).json();assert.equal((await req(admin+'/'+second.display.id+'/refresh','POST',{},auth)).status,200);assert.equal(calls,firstCalls,'shared cache must reuse a fresh identical forecast');const secondWeather=(await storage.get('frame:'+second.display.id)).weather;assert.deepEqual(secondWeather.hourly,secondWeather.chart.slice(0,8),'legacy cache must be converted without a weather request');
   const hb=await req(device+'/'+id+'/heartbeat','POST',{batteryMv:3910,rssi:-61,firmware:'1.0.0',result:'displayed'},bearer);assert.equal(hb.status,200);
@@ -60,7 +88,7 @@ try{
   const state=await storage.get('state:'+id);await storage.put('state:'+id,{...state,lastAttempt:Date.now()-3600000});for(const [k,w] of await storage.list({prefix:'weather:'}))await storage.put(k,{...w,generatedAt:new Date(Date.now()-7200000).toISOString()});broken=true;
   const fail=await req(admin+'/'+id+'/refresh','POST',{},auth);assert.equal(fail.status,502);assert.equal((await req(device+'/'+id+'/frame.bin','GET',null,bearer)).headers.get('etag'),etag);const staleBundle=await req(bundlePath,'GET',null,{...bearer,'if-none-match':bundleTag});assert.equal(staleBundle.status,304);assert.equal(staleBundle.headers.get('etag'),bundleTag);assert.equal(staleBundle.headers.get('x-mcx-weather-error'),'1');broken=false;
   const rotated=await (await req(admin+'/'+id+'/rotate','POST',{},auth)).json();assert.equal((await req(device+'/'+id+'/config','GET',null,bearer)).status,401);const newBearer={authorization:'Bearer '+rotated.token};assert.equal((await req(device+'/'+id+'/config','GET',null,newBearer)).status,200);
-  assert.equal((await req(admin+'/'+id,'PUT',{...config,enabled:false,interval:60},auth)).status,200);const disabled=await req(device+'/'+id+'/frame.bin','GET',null,newBearer);assert.equal(disabled.status,409);assert.equal(disabled.headers.get('x-mcx-refresh-minutes'),'60');assert.equal((await req(bundlePath,'GET',null,newBearer)).status,409);
+  assert.equal((await req(admin+'/'+id,'PUT',{...config,enabled:false,interval:60},auth)).status,200);const disabled=await req(device+'/'+id+'/frame.bin','GET',null,newBearer);assert.equal(disabled.status,409);assert.equal(disabled.headers.get('x-mcx-refresh-minutes'),'60');assert.equal((await req(bundlePath,'GET',null,newBearer)).status,409);assert.equal((await req(syncPath,'GET',null,newBearer)).status,409);
   assert.equal((await req(admin+'/'+id,'PUT',{...config,city:{...city,id:'999',name:'Paris',latitude:48.85}},auth)).status,200);assert.equal((await req(device+'/'+id+'/frame.bin','GET',null,newBearer)).status,503,'no old locality frame after reconfiguration');assert.equal((await req(bundlePath,'GET',null,newBearer)).status,503);for(const page of pageIds)assert.equal((await req(device+'/'+id+'/frame.bin?page='+page,'GET',null,newBearer)).status,503);
   const cron=await store.fetch(new Request('https://displays.internal/tick',{method:'POST'}));assert.equal(cron.status,200);assert.equal((await req(device+'/'+id+'/frame.bin','GET',null,newBearer)).status,200);const updatedBundle=await req(bundlePath,'GET',null,{...newBearer,'if-none-match':bundleTag});assert.equal(updatedBundle.status,200);assert.notEqual(updatedBundle.headers.get('etag'),bundleTag);
   assert.equal((await req(admin+'/'+id,'DELETE',null,auth)).status,200);assert.equal((await req(device+'/'+id+'/config','GET',null,newBearer)).status,401);

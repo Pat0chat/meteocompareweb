@@ -1,7 +1,8 @@
-import { DISPLAY_META,DISPLAY_PAGES,validateDisplay,weatherKey,publicDisplay } from './display-contracts.js';
+import { DISPLAY_META,DISPLAY_PAGES,LEGACY_DISPLAY_PAGES,displayPages,validateDisplay,weatherKey,publicDisplay } from './display-contracts.js';
 import { searchCities,citySearchLocationLabel } from '../api.js';
 import { collectDisplayWeather,collectDisplayVigilance,displayHourlyPoints } from './display-weather.js';
 import { renderDisplayPage,frameToPng,FRAME_BYTES } from './display-renderer.js';
+import { makeManifest,parseHave,shaTag,makeSyncBody } from './display-sync.js';
 const HOUR=3600000,MINUTE=60000,MAX_DISPLAYS=10;
 const headers={'cache-control':'private, no-store, no-transform','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...headers,'content-type':'application/json; charset=utf-8',...extra}});
@@ -30,10 +31,10 @@ export class DisplayStore{
     await this.storage.put(stateKey(d.id),{...state,lastAttempt:now});
     try{
       const key=`weather:${await hash(weatherKey(d))}`;let w=await this.storage.get(key);
-      if(!w||!Array.isArray(w.chart)||now-Date.parse(w.generatedAt)>=HOUR||(force&&now-Date.parse(w.generatedAt)>=5*MINUTE)){
+      if(!w||w.schema!==2||!Array.isArray(w.chart)||now-Date.parse(w.generatedAt)>=HOUR||(force&&now-Date.parse(w.generatedAt)>=5*MINUTE)){
         await this.reserve();w=await collectDisplayWeather(d,w);await this.storage.put(key,w);
       }
-      // Old cached summaries already contain the hourly chart; migrate without extra provider calls.
+      // Keep consecutive hourly slots even when reusing an existing v2 weather collection.
       w={...w,hourly:displayHourlyPoints(w.chart)};
       const vigilance=await collectDisplayVigilance(d,this.env),telemetry=await this.storage.get(telemetryKey(d.id));
       const {uvCache,...weather}=w,entries={},etags={};
@@ -77,24 +78,41 @@ export class DisplayStore{
       if(method==='GET'&&action==='bundle.bin'){
         const h={...headers,'x-mcx-refresh-minutes':String(d.interval)};
         if(!d.enabled)return json({error:'DISPLAY_DISABLED'},409,h);
-        const state=await this.storage.get(stateKey(id))||{},tags=DISPLAY_PAGES.map(p=>state.pageEtags?.[p.id]);
+        const state=await this.storage.get(stateKey(id))||{},tags=LEGACY_DISPLAY_PAGES.map(p=>state.pageEtags?.[p.id]);
         if(!tags.every(t=>typeof t==='string'&&/^"[a-f0-9]{64}"$/.test(t)))return json({error:'NO_FRAME'},503,h);
         const manifest=Uint8Array.from(tags.flatMap(t=>t.slice(1,-1).match(/../g).map(b=>parseInt(b,16))));
         const etag=`"${hex(await crypto.subtle.digest('SHA-256',manifest))}"`;
         const responseHeaders={...h,etag,'content-type':'application/octet-stream','x-mcx-bundle-version':'1','x-mcx-weather-at':state.weatherAt||'','x-mcx-weather-error':state.error?'1':'0'};
         if(request.headers.get('if-none-match')===etag)return new Response(null,{status:304,headers:responseHeaders});
-        const bundle=new Uint8Array(manifest.length+FRAME_BYTES*DISPLAY_PAGES.length);bundle.set(manifest);
-        for(const [i,p] of DISPLAY_PAGES.entries()){
+        const bundle=new Uint8Array(manifest.length+FRAME_BYTES*LEGACY_DISPLAY_PAGES.length);bundle.set(manifest);
+        for(const [i,p] of LEGACY_DISPLAY_PAGES.entries()){
           const entry=await this.storage.get(pageKey(id,p.id));
           if(entry?.etag!==tags[i]||entry.frame?.byteLength!==FRAME_BYTES)return json({error:'NO_FRAME'},503,h);
           bundle.set(new Uint8Array(entry.frame),manifest.length+i*FRAME_BYTES);
         }
         return new Response(bundle,{headers:{...responseHeaders,'content-length':String(bundle.byteLength)}});
       }
+      if(method==='GET'&&action==='sync.bin'){
+        const h={...headers,'x-mcx-refresh-minutes':String(d.interval)};
+        if(!d.enabled)return json({error:'DISPLAY_DISABLED'},409,h);
+        const state=await this.storage.get(stateKey(id))||{},pages=displayPages(d),have=parseHave(request.headers.get('x-mcx-have'));
+        const frames=[];
+        for(const page of pages){
+          const f=await this.storage.get(pageKey(id,page));
+          if(!f||f.etag!==state.pageEtags?.[page]||f.frame?.byteLength!==FRAME_BYTES)return json({error:'NO_FRAME'},503,h);
+          frames.push(new Uint8Array(f.frame));
+        }
+        const manifest=makeManifest(pages,state.pageEtags),etag=await shaTag(manifest);
+        const responseHeaders={...h,etag,'content-type':'application/octet-stream','x-mcx-bundle-version':'2','x-mcx-weather-at':state.weatherAt||'','x-mcx-weather-error':state.error?'1':'0'};
+        // Only a client advertising every frame can claim an unchanged ordered manifest.
+        if(request.headers.get('if-none-match')===etag&&pages.every(page=>have.get(DISPLAY_PAGES.findIndex(p=>p.id===page))===state.pageEtags[page]))return new Response(null,{status:304,headers:responseHeaders});
+        const bytes=makeSyncBody(manifest,frames,have);
+        return new Response(bytes,{headers:{...responseHeaders,'content-length':String(bytes.length)}});
+      }
       const f=await this.storage.get(pageKey(id,['frame.bin','image.png'].includes(action)?page:'home')),state=await this.storage.get(stateKey(id))||{};
       const intervalHeaders={'x-mcx-refresh-minutes':String(d.interval)};
-      if(method==='GET'&&action==='config')return json({id,enabled:d.enabled,intervalMinutes:d.interval,width:800,height:480,frameBytes:FRAME_BYTES,pages:DISPLAY_PAGES,etag:f?.etag||null,weatherAt:state.weatherAt||null,error:state.error||null},200,intervalHeaders);
-      if(method==='POST'&&action==='heartbeat'){const data=await body(request),mv=data.batteryMv,rssi=data.rssi;await this.storage.put(telemetryKey(id),{lastSeen:new Date().toISOString(),batteryMv:Number.isInteger(mv)&&mv>=2500&&mv<=5000?mv:null,rssi:Number.isInteger(rssi)&&rssi>=-120&&rssi<=0?rssi:null,firmware:String(data.firmware||'').slice(0,30),page:DISPLAY_PAGES.some(p=>p.id===data.page)?data.page:null,result:['displayed','unchanged','disabled','no-frame','error'].includes(data.result)?data.result:'unknown'});return json({ok:true},200,intervalHeaders);}
+      if(method==='GET'&&action==='config')return json({id,enabled:d.enabled,intervalMinutes:d.interval,width:800,height:480,frameBytes:FRAME_BYTES,pages:LEGACY_DISPLAY_PAGES,selectedPages:displayPages(d),syncVersion:2,etag:f?.etag||null,weatherAt:state.weatherAt||null,error:state.error||null},200,intervalHeaders);
+      if(method==='POST'&&action==='heartbeat'){const data=await body(request),mv=data.batteryMv,rssi=data.rssi;await this.storage.put(telemetryKey(id),{lastSeen:new Date().toISOString(),batteryMv:Number.isInteger(mv)&&mv>=2500&&mv<=5000?mv:null,rssi:Number.isInteger(rssi)&&rssi>=-120&&rssi<=0?rssi:null,firmware:String(data.firmware||'').slice(0,30),receivedBytes:Number.isInteger(data.receivedBytes)&&data.receivedBytes>=0&&data.receivedBytes<=289000?data.receivedBytes:null,changedPages:Number.isInteger(data.changedPages)&&data.changedPages>=0&&data.changedPages<=6?data.changedPages:null,cachePages:Number.isInteger(data.cachePages)&&data.cachePages>=0&&data.cachePages<=6?data.cachePages:null,page:DISPLAY_PAGES.some(p=>p.id===data.page)?data.page:null,result:['displayed','unchanged','disabled','no-frame','error'].includes(data.result)?data.result:'unknown'});return json({ok:true},200,intervalHeaders);}
       if(method==='GET'&&['weather','image.png','frame.bin'].includes(action)){
         if(!d.enabled)return json({error:'DISPLAY_DISABLED'},409,intervalHeaders);if(!f)return json({error:'NO_FRAME'},503,intervalHeaders);
         if(action==='weather')return json({...f.weather,stale:Date.now()-Date.parse(f.weather.generatedAt)>2*HOUR,lastError:state.error||null},200,intervalHeaders);

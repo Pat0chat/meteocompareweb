@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {weatherEvents,moonEstimate} from '../../../js/server/display-insights.js';
+import {validateDisplay,DEFAULT_PAGES,displayPages} from '../../../js/server/display-contracts.js';
+const chart=Array.from({length:24},(_,i)=>({epochMs:i*3600000,time:'2026-12-20T'+String(i).padStart(2,'0')+':00',temperature:8,precip:0,rainProbability:10,gust:20}));
+assert.equal(weatherEvents({chart})[0].kind,'calm');assert.equal(weatherEvents({chart:[]})[0].kind,'missing');
+chart[3]={...chart[3],condition:'SNOW',precip:2,temperature:-2,gust:65};
+const events=weatherEvents({chart});assert.deepEqual(events.map(x=>x.kind),['precip','wind','cold']);assert.match(events[0].text,/03 h/);assert.match(events[1].text,/65 km\/h/);
+const newMoon=Date.parse('2000-01-06T18:15:00Z');assert.equal(moonEstimate(newMoon).illumination,0);assert.equal(moonEstimate(newMoon+29.530588*86400000/2).illumination,100);assert.equal(moonEstimate(NaN),null);
+const city={name:'Paris',id:'1',latitude:48.85,longitude:2.35,timezone:'Europe/Paris'};
+assert.deepEqual(displayPages({}),DEFAULT_PAGES);assert.deepEqual(validateDisplay({name:'Salon',city,pages:['sun-moon','home']}).pages,['sun-moon','home']);
+for(const pages of [[],['home','home'],['unknown'],true,'home'])assert.throws(()=>validateDisplay({name:'Salon',city,pages}));
+console.log('Weather event summary, missing data, mean lunar phase and page customization: OK');

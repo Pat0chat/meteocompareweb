@@ -1,0 +1,10 @@
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {makeManifest,makeSyncBody,shaTag} from '../js/server/display-sync.js';
+const directory=process.argv[2];if(!directory)throw Error('Usage: node tools/display-sync-fixture.mjs <directory>');
+await mkdir(directory,{recursive:true});
+const pages=['sun-moon','home','temperature'],frames=[new Uint8Array(48000).fill(255),Uint8Array.from({length:48000},(_,i)=>i%251),Uint8Array.from({length:48000},(_,i)=>i%213<150?0:i%251)];
+const tags=Object.fromEntries(await Promise.all(pages.map(async(p,i)=>[p,await shaTag(frames[i])])));
+const m=makeManifest(pages,tags);
+await writeFile(join(directory,'full.bin'),makeSyncBody(m,frames,new Map()));
+await writeFile(join(directory,'delta.bin'),makeSyncBody(m,frames,new Map([[5,tags['sun-moon']]])));

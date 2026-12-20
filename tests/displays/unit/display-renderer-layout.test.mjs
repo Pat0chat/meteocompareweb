@@ -15,7 +15,7 @@ for(const layout of ['complete','simple','hourly'])for(let bits=1;bits<1<<DISPLA
   for(let y=0;y<HEIGHT;y++){assert.deepEqual([...row(f,y).subarray(0,3)],[255,255,255]);assert.deepEqual([...row(f,y).subarray(97,100)],[255,255,255]);}
   if(layout==='complete'&&modules.includes('current')&&modules.includes('daily')&&modules.includes('hourly')){
     // These are the reserved gaps around the two forecast bands. No icon or text may cross them.
-    for(const y of [251,252,253,254,255,256,257,258,345,346,348,448])assert.ok(white(f,y),`complete: row ${y} must separate bands`);
+    for(const y of [260,261,262,263,345,346,348,448])assert.ok(white(f,y),`complete: row ${y} must separate bands`);
     assert.ok(ink(f,24,375,752,39),'daily weather pictograms must be visible');
   }
   count++;

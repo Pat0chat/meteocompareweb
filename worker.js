@@ -100,7 +100,7 @@ async function routeDisplays(request,env,url,admin){
   if(admin&&!['GET','HEAD'].includes(request.method)&&request.headers.get('origin')&&request.headers.get('origin')!==url.origin)return jsonResponse({error:'INVALID_ORIGIN'},403);
   const stub=displayStub(env);if(!stub)return jsonResponse({error:'DISPLAY_STORAGE_NOT_CONFIGURED'},503,{'cache-control':'no-store'});
   const prefix=admin?'/_mcx/admin/displays':'/_mcx/display',suffix=url.pathname.slice(prefix.length),target=`https://displays.internal/${admin?'admin':'device'}${suffix}${url.search}`;
-  const forwarded=new Headers();for(const key of ['authorization','if-none-match','content-type'])if(request.headers.has(key))forwarded.set(key,request.headers.get(key));
+  const forwarded=new Headers();for(const key of ['authorization','if-none-match','content-type','x-mcx-have'])if(request.headers.has(key))forwarded.set(key,request.headers.get(key));
   const init={method:request.method,headers:forwarded};if(!['GET','HEAD'].includes(request.method)){init.body=request.body;init.duplex='half';}
   const response=await stub.fetch(new Request(target,init));const headers=new Headers(response.headers);headers.set('cache-control','private, no-store, no-transform');return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
