@@ -97,8 +97,11 @@ function hero(r,w,modules,y,h,showCurrent){
   text(r,showCurrent?'CONDITIONS ACTUELLES ESTIMÉES':"AUJOURD’HUI",24,y,350,18,14,true);
   const iconH=h-47,icon=large?144:112;
   r.icon(showCurrent?current.condition:day.condition,R(24,y+19,138,iconH),icon);
-  text(r,showCurrent?temp(current.temperature):temp(day.max),166,y+17,210,Math.max(52,iconH-14),large?100:88,true);
-  text(r,showCurrent?`Ressenti ${temp(current.apparent)}`:`Min. ${temp(day.min)}`,166,y+h-36,210,19,18);
+  // Reserve clear space below the heading and above the feels-like value.
+  // Compact 130 px hero: 64 px type, bounded to y+27..y+h-47.
+  const tempY=y+27,tempH=h-74,tempSize=large?88:h>=170?76:64;
+  text(r,showCurrent?temp(current.temperature):temp(day.max),166,tempY,210,tempH,tempSize,true);
+  text(r,showCurrent?`Ressenti ${temp(current.apparent)}`:`Min. ${temp(day.min)}`,166,y+h-41,210,17,18);
   text(r,condition(showCurrent?current.condition:day.condition),24,y+h-19,350,19,18,true);
   r.rect(split,y+3,1,h-6);
   const values=[

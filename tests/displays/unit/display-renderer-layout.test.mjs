@@ -13,6 +13,15 @@ for(const layout of ['complete','simple','hourly'])for(let bits=1;bits<1<<DISPLA
   assert.equal(f.length,FRAME_BYTES);assert.ok(ink(f,24,55,752,34),'city is visible');
   for(const y of [0,48,49,50,51,52,53,54,89,90,91,92,93,449,450,452,453,454,475,476,477,478,479])assert.ok(white(f,y),`${layout}/${modules}: reserved blank row ${y}`);
   for(let y=0;y<HEIGHT;y++){assert.deepEqual([...row(f,y).subarray(0,3)],[255,255,255]);assert.deepEqual([...row(f,y).subarray(97,100)],[255,255,255]);}
+  // Current/day hero: reserve blank space above and below the dominant value.
+  const hasCurrent=layout!=='hourly'&&modules.includes('current'),hasDaily=layout!=='hourly'&&modules.includes('daily'),hasHourly=layout!=='simple'&&modules.includes('hourly');
+  if(hasCurrent||hasDaily){
+    const heroH=hasDaily&&hasHourly?130:hasHourly||hasDaily?182:313;
+    assert.ok(!ink(f,166,112,210,9),'heading and temperature must have nine blank rows');
+    assert.ok(ink(f,166,121,210,heroH-74),'main temperature is visible');
+    assert.ok(!ink(f,166,94+heroH-47,210,6),'main temperature and feels-like must have six blank rows');
+    assert.ok(!ink(f,166,94+heroH-24,210,5),'feels-like and condition must have five blank rows');
+  }
   if(layout==='complete'&&modules.includes('current')&&modules.includes('daily')&&modules.includes('hourly')){
     // These are the reserved gaps around the two forecast bands. No icon or text may cross them.
     for(const y of [260,261,262,263,345,346,348,448])assert.ok(white(f,y),`complete: row ${y} must separate bands`);
@@ -21,6 +30,13 @@ for(const layout of ['complete','simple','hourly'])for(let bits=1;bits<1<<DISPLA
   count++;
 }
 const d=validateDisplay({name:'Test',city});
+for(const temperature of [8,42,-5,-28,0,null]){
+  const frame=renderDisplay(d,{...w,current:{...w.current,temperature}});
+  assert.ok(!ink(frame,166,112,210,9));
+  assert.ok(ink(frame,166,121,210,56),'value or missing-data dash must remain visible');
+  assert.ok(!ink(frame,166,177,210,6));
+  assert.ok(!ink(frame,166,200,210,5));
+}
 const withBattery=renderDisplay(d,w,{label:'ORANGE',level:3},{batteryMv:4083}),withoutBattery=renderDisplay(d,w,{label:'ORANGE',level:3});
 assert.deepEqual(withBattery.subarray(0,451*100),withoutBattery.subarray(0,451*100),'battery affects only footer');
 assert.notDeepEqual(withBattery,withoutBattery);
